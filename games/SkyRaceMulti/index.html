@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="de">
 <head>
@@ -5,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>SkyRace Sunset 3D</title>
 <style>
+/* Design tokens and responsive touch/desktop layout rules */
 :root{--op:.82;--sz:1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#2b1638;font-family:system-ui,-apple-system,sans-serif;color:#fff;touch-action:none}
@@ -71,6 +73,7 @@ body.touch #stick,body.touch .tb{display:flex}
 <canvas id="c"></canvas>
 <div id="toast"></div>
 
+<!-- Main menu screen -->
 <div id="menu" class="scr on"><div class="card">
 <h1>SKYRACE SUNSET 3D</h1>
 <input id="name" maxlength="14" placeholder="Pilotenname" autocomplete="off">
@@ -81,6 +84,7 @@ body.touch #stick,body.touch .tb{display:flex}
 <small>A/D oder Links/Rechts: Lenken · W/S oder Hoch/Runter: Steigen/Sinken · Leertaste: Boost · Shift: Bremse · F/Enter: Feder-Kanone / Pömpel · C: Rückblick</small>
 </div></div>
 
+<!-- Hangar screen -->
 <div id="hangar" class="scr"><div class="card">
 <h2>Hangar &amp; Metallic-Lackierung</h2>
 <div id="planes" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -93,6 +97,7 @@ body.touch #stick,body.touch .tb{display:flex}
 <button class="b" id="bBack">Speichern &amp; Zurück</button>
 </div></div>
 
+<!-- Cross-device lobby screen -->
 <div id="p2p" class="scr"><div class="card">
 <h2 id="p2pTitle">Online-Lobby (Geräteübergreifend)</h2>
 <div id="connBadge" class="badge wait">Verbindungsstatus wird vorbereitet...</div>
@@ -120,6 +125,7 @@ body.touch #stick,body.touch .tb{display:flex}
 <button class="b s" id="bLeaveP2P" type="button">Lobby verlassen</button>
 </div></div>
 
+<!-- Results screen -->
 <div id="res" class="scr"><div class="card">
 <h2>Rennergebnis</h2>
 <div id="rlist" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -127,6 +133,7 @@ body.touch #stick,body.touch .tb{display:flex}
 <button class="b s" id="rMenu">Hauptmenü</button>
 </div></div>
 
+<!-- In-flight HUD -->
 <div id="hud">
 <div class="t" id="spd"></div><div class="t" id="lap"></div><div class="t" id="tm"></div>
 <div class="t" id="statusHud"></div><div class="t" id="aimHud"></div><div class="t" id="rank"></div><div class="t" id="big"></div>
@@ -144,6 +151,7 @@ body.touch #stick,body.touch .tb{display:flex}
 <button class="tb" id="bFire" type="button">ITEM</button>
 </div>
 
+<!-- Pause overlay -->
 <div id="pause" class="scr" style="z-index:5"><div class="card"><h2>Pause</h2>
 <button class="b" id="bResume">Weiter</button>
 <button class="b s" id="bRestart">Neustart</button>
@@ -155,6 +163,7 @@ body.touch #stick,body.touch .tb{display:flex}
 <script>
 'use strict';
 
+// Temporary non-blocking status toast helper
 function notify(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
@@ -750,7 +759,7 @@ T.powerups.forEach(pu => {
   puMeshes.push(g);
 });
 
-// 3D Ziel-Laser, Zielring & Pömpel-Seil
+// 3D aiming laser, lock ring, and plunger grapple tether
 const aimLaserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -160)]);
 const aimLaserMat = new THREE.LineBasicMaterial({ color: 0xff2a55, transparent: true, opacity: 0.95 });
 const aimLaserLine = new THREE.Line(aimLaserGeo, aimLaserMat);
@@ -1616,7 +1625,7 @@ function loop(now) {
     if (P.vel.y > 0) P.vel.y = 0;
   }
 
-  // Luft-Kollisionsphysik mit anderen Flugzeugen
+  // Mid-air aircraft collision physics
   if (P.crashCooldown <= 0) {
     for (const b of bots) {
       const sep = new THREE.Vector3().subVectors(P.pos, b.pos);
@@ -1950,7 +1959,7 @@ bindTap('bQuit', () => { running = false; cleanupOnlineLobby(); document.getElem
 bindTap('rAgain', () => startRace(mode));
 bindTap('rMenu', () => { cleanupOnlineLobby(); showScreen('menu'); });
 
-// Automatischer Lobby-Beitritt über ?room=CODE Link
+// Automatic lobby join via ?room=CODE query parameter
 (() => {
   try {
     const params = new URLSearchParams(window.location.search);
