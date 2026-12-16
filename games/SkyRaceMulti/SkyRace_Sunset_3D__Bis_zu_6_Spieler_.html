@@ -1,0 +1,2492 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SkyRace Sunset 3D</title>
+<style>
+:root{--op:.82;--sz:1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b1638;font-family:system-ui,-apple-system,sans-serif;color:#fff;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr,#hud,#pause{position:fixed;inset:0;display:none;pointer-events:none;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.on{display:flex!important;pointer-events:auto!important;z-index:20}
+.card{background:rgba(22,14,34,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,190,130,.28);border-radius:18px;padding:20px;width:440px;max-width:94vw;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px;pointer-events:auto;touch-action:pan-y;box-shadow:0 18px 42px rgba(0,0,0,.55)}
+h1{margin:0;font-size:28px;letter-spacing:2px;text-align:center;color:#ffd180}
+h2{margin:0;font-size:20px;color:#ffe6b8}
+.b{padding:12px;border:0;border-radius:12px;background:linear-gradient(135deg,#ff7b39,#e63946);color:#fff;font-size:15px;font-weight:700;cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:transform .1s}
+.b:active{transform:scale(.98)}
+.b.s{background:rgba(255,255,255,.15)}
+.b:disabled{opacity:.4}
+input,select,textarea{padding:11px;border-radius:10px;border:1px solid rgba(255,220,180,.28);background:rgba(255,255,255,.1);color:#fff;font-size:15px;user-select:text;-webkit-user-select:text;pointer-events:auto;width:100%;font-family:inherit}
+textarea{height:66px;resize:none;font-size:12px;font-family:monospace}
+select option{color:#000}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;flex:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:transform .15s;box-shadow:inset 0 2px 5px rgba(255,255,255,.45),0 2px 6px rgba(0,0,0,.45)}
+.sw.a{border-color:#fff;transform:scale(1.14)}
+.opt{padding:10px;border-radius:10px;background:rgba(255,255,255,.1);border:2px solid transparent;cursor:pointer;pointer-events:auto;touch-action:manipulation;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.opt.a{border-color:#ff9f43;background:rgba(255,159,67,.22)}
+small{opacity:.88;font-size:12px;line-height:1.35}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.1);border-radius:8px;font-size:13px}
+#hud{pointer-events:none;display:none;z-index:10}
+#hud .t{position:absolute;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.85)}
+#spd{left:18px;top:14px;font-size:24px}
+#lap{left:18px;top:44px;font-size:16px}
+#tm{left:18px;top:68px;font-size:16px}
+#statusHud{left:18px;top:96px;font-size:14px;color:#ffd166;max-width:65vw}
+#aimHud{left:18px;top:120px;font-size:13px;color:#ff9ebb;max-width:65vw}
+#rank{right:70px;top:14px;font-size:26px}
+#minimap{position:absolute;right:calc(16px + env(safe-area-inset-right));top:calc(66px + env(safe-area-inset-top));width:138px;height:138px;border-radius:16px;background:rgba(20,12,30,.72);border:2px solid rgba(255,205,150,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 10px 24px rgba(0,0,0,.4)}
+#big{left:0;right:0;top:25%;text-align:center;font-size:64px;color:#ffe082;letter-spacing:4px}
+#bars{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;width:min(360px,68vw)}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.bar-row span{width:54px;text-align:right;letter-spacing:.5px}
+.bw{flex:1;height:10px;background:rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.35);border-radius:6px;overflow:hidden}
+#barFuel{height:100%;width:100%;background:linear-gradient(90deg,#38bdf8,#22c55e)}
+#barBoost{height:100%;width:100%;background:linear-gradient(90deg,#ffb347,#ff5e3a)}
+#barHp{height:100%;width:100%;background:linear-gradient(90deg,#2ec4b6,#06d6a0)}
+#bPause{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(0,0,0,.45);color:#fff;font-size:18px;pointer-events:auto;cursor:pointer}
+.code-box{font-size:28px;font-weight:900;letter-spacing:6px;text-align:center;padding:12px;border-radius:12px;background:rgba(255,209,102,.14);border:2px dashed rgba(255,209,102,.75);color:#ffd166;font-family:monospace;user-select:all;-webkit-user-select:all}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(255,255,255,.12);color:#ffd180}
+.badge.ok{background:rgba(6,214,160,.22);color:#6ee7b7;border:1px solid rgba(6,214,160,.45)}
+.badge.wait{background:rgba(255,190,11,.2);color:#fde047;border:1px solid rgba(255,190,11,.4)}
+.badge.err{background:rgba(239,68,68,.22);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #fff;flex:none}
+#stick,.tb{display:none;position:absolute;pointer-events:auto;opacity:var(--op);touch-action:none}
+body.touch #stick,body.touch .tb{display:flex}
+#stick{left:calc(22px + env(safe-area-inset-left));bottom:calc(112px + env(safe-area-inset-bottom));width:calc(148px*var(--sz));height:calc(148px*var(--sz));border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.7);align-items:center;justify-content:center}
+#knob{width:calc(54px*var(--sz));height:calc(54px*var(--sz));border-radius:50%;background:rgba(255,255,255,.88)}
+#bLook{left:calc(182px + env(safe-area-inset-left));bottom:calc(136px + env(safe-area-inset-bottom));width:calc(64px*var(--sz));height:calc(64px*var(--sz));border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(28,16,42,.62);color:#fff;font-size:20px;align-items:center;justify-content:center;cursor:pointer}
+.tb{width:calc(74px*var(--sz));height:calc(74px*var(--sz));border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(255,255,255,.22);color:#fff;font-weight:800;font-size:12px;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.tb.d{background:rgba(255,160,60,.82);transform:scale(.95)}
+#bFire{right:calc(22px + env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom));background:rgba(230,57,70,.55)}
+#bBoost{right:calc(22px + env(safe-area-inset-right));bottom:calc(94px + env(safe-area-inset-bottom))}
+#bBrake{right:calc(104px + env(safe-area-inset-right));bottom:calc(94px + env(safe-area-inset-bottom))}
+#pause{background:rgba(0,0,0,.45);z-index:5}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:rgba(28,15,40,.94);border:1px solid rgba(255,200,140,.4);padding:8px 16px;border-radius:99px;font-size:13px;font-weight:700;display:none;z-index:40;white-space:nowrap}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="toast"></div>
+
+<div id="menu" class="scr on"><div class="card">
+<h1>SKYRACE SUNSET 3D</h1>
+<input id="name" maxlength="14" placeholder="Pilotenname" autocomplete="off">
+<button class="b" id="bSolo" type="button">Rundflug-Rennen (vs. André &amp; KI)</button>
+<button class="b s" id="bTrain" type="button">Freier Rundflug</button>
+<div class="row"><button class="b s" id="bP2pHost" type="button">Online-Raum erstellen</button><button class="b s" id="bP2pJoin" type="button">Online beitreten</button></div>
+<button class="b s" id="bHangar" type="button">Hangar (Flugzeuge &amp; Metallic-Farben)</button>
+<small>A/D oder Links/Rechts: Lenken · W/S oder Hoch/Runter: Steigen/Sinken · Leertaste: Boost · Shift: Bremse · F/Enter: Feder-Kanone / Pömpel · C: Rückblick</small>
+</div></div>
+
+<div id="hangar" class="scr"><div class="card">
+<h2>Hangar &amp; Metallic-Lackierung</h2>
+<div id="planes" style="display:flex;flex-direction:column;gap:6px"></div>
+<div>Metallic-Lackierung</div>
+<div class="row" id="livs" style="justify-content:flex-start;flex-wrap:wrap"></div>
+<div>KI-Schwierigkeit</div>
+<select id="diff"><option value="easy">Leicht</option><option value="normal" selected>Normal</option><option value="hard">Schwer</option></select>
+<div>Controller-Overlay</div>
+<select id="touch"><option value="auto">Automatisch (Touch + Vorschau)</option><option value="on">Immer an</option><option value="off">Aus</option></select>
+<button class="b" id="bBack" type="button">Speichern &amp; Zurück</button>
+</div></div>
+
+<div id="p2p" class="scr"><div class="card">
+<h2 id="p2pTitle">Online-Lobby (Bis zu 6 Spieler)</h2>
+<div id="connBadge" class="badge wait">Verbindungsstatus wird vorbereitet...</div>
+
+<div id="hostBox" style="display:none;flex-direction:column;gap:8px">
+  <small>Gib diesen 6-stelligen Lobby-Code bis zu 5 Mitspielern (max. 6 Spieler insgesamt):</small>
+  <div id="outCode" class="code-box">------</div>
+  <div class="row">
+    <button class="b s" id="bCopyOut" type="button">Code kopieren</button>
+    <button class="b s" id="bCopyLink" type="button">Direkt-Link kopieren</button>
+  </div>
+  <div style="font-size:13px;font-weight:700;color:#ffe6b8;margin-top:2px">Spieler in der Lobby:</div>
+  <div id="hostLobbyList" style="display:flex;flex-direction:column;gap:6px"></div>
+  <button class="b" id="bStartP2P" type="button">GO – Rennen starten</button>
+</div>
+
+<div id="joinBox" style="display:none;flex-direction:column;gap:8px">
+  <small>Gib den 6-stelligen Code vom Host ein – verbindet automatisch (max. 6 Spieler):</small>
+  <input id="inCode" maxlength="6" placeholder="z.B. SKY492" autocomplete="off" style="font-size:24px;font-weight:900;letter-spacing:5px;text-align:center;text-transform:uppercase;font-family:monospace">
+  <button class="b" id="bJoinGo" type="button">Lobby beitreten</button>
+  <div style="font-size:13px;font-weight:700;color:#ffe6b8;margin-top:2px">Lobby-Status:</div>
+  <div id="guestLobbyList" style="display:flex;flex-direction:column;gap:6px"></div>
+</div>
+
+<button class="b s" id="bLeaveP2P" type="button">Lobby verlassen</button>
+</div></div>
+
+<div id="res" class="scr"><div class="card">
+<h2>Rennergebnis</h2>
+<div id="rlist" style="display:flex;flex-direction:column;gap:6px"></div>
+<button class="b" id="rAgain" type="button">Nochmal fliegen</button>
+<button class="b s" id="rMenu" type="button">Hauptmenü</button>
+</div></div>
+
+<div id="hud">
+<div class="t" id="spd"></div><div class="t" id="lap"></div><div class="t" id="tm"></div>
+<div class="t" id="statusHud"></div><div class="t" id="aimHud"></div><div class="t" id="rank"></div><div class="t" id="big"></div>
+<canvas id="minimap" width="138" height="138"></canvas>
+<div id="bars">
+  <div class="bar-row"><span>TANK</span><div class="bw" title="Kraftstofftank (leer = Gleitflug)"><div id="barFuel"></div></div></div>
+  <div class="bar-row"><span>BOOST</span><div class="bw" title="Boost"><div id="barBoost"></div></div></div>
+  <div class="bar-row"><span>ZUSTAND</span><div class="bw" title="Zustand / Boxenstopp"><div id="barHp"></div></div></div>
+</div>
+<button id="bPause" type="button" title="Pause">❚❚</button>
+<div id="stick"><div id="knob"></div></div>
+<button id="bLook" type="button" title="Nach hinten schauen">👁</button>
+<button class="tb" id="bBrake" type="button">BREMSE</button>
+<button class="tb" id="bBoost" type="button">BOOST</button>
+<button class="tb" id="bFire" type="button">ITEM</button>
+</div>
+
+<div id="pause" class="scr" style="z-index:5"><div class="card"><h2>Pause</h2>
+<button class="b" id="bResume" type="button">Weiter</button>
+<button class="b s" id="bRestart" type="button">Neustart</button>
+<button class="b s" id="bQuit" type="button">Beenden</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+
+// ==========================================
+// HILFSFUNKTIONEN & FEHLERSICHERE BASIS
+// ==========================================
+function $(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, text) {
+  const el = $(id);
+  if (el) el.textContent = text;
+}
+
+function notify(msg) {
+  try {
+    const el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.style.display = 'none'; }, 2500);
+  } catch (e) {}
+}
+
+const HAS_THREE = typeof window.THREE !== 'undefined';
+
+function makeVec3(x = 0, y = 0, z = 0) {
+  if (HAS_THREE && THREE.Vector3) return new THREE.Vector3(x, y, z);
+  const v = {
+    x, y, z,
+    set(nx, ny, nz) { v.x = nx; v.y = ny; v.z = nz; return v; },
+    clone() { return makeVec3(v.x, v.y, v.z); },
+    copy(o) { v.x = o.x; v.y = o.y; v.z = o.z; return v; },
+    add(o) { v.x += o.x; v.y += o.y; v.z += o.z; return v; },
+    subVectors(a, b) { v.x = a.x - b.x; v.y = a.y - b.y; v.z = a.z - b.z; return v; },
+    addScaledVector(o, s) { v.x += o.x * s; v.y += o.y * s; v.z += o.z * s; return v; },
+    multiplyScalar(s) { v.x *= s; v.y *= s; v.z *= s; return v; },
+    length() { return Math.hypot(v.x, v.y, v.z); },
+    lengthSq() { return v.x * v.x + v.y * v.y + v.z * v.z; },
+    normalize() {
+      const l = v.length() || 1;
+      v.x /= l; v.y /= l; v.z /= l;
+      return v;
+    },
+    dot(o) { return v.x * o.x + v.y * o.y + v.z * o.z; },
+    crossVectors(a, b) {
+      const cx = a.y * b.z - a.z * b.y;
+      const cy = a.z * b.x - a.x * b.z;
+      const cz = a.x * b.y - a.y * b.x;
+      v.x = cx; v.y = cy; v.z = cz;
+      return v;
+    },
+    lerp(o, t) {
+      v.x += (o.x - v.x) * t;
+      v.y += (o.y - v.y) * t;
+      v.z += (o.z - v.z) * t;
+      return v;
+    },
+    lerpVectors(a, b, t) {
+      v.x = a.x + (b.x - a.x) * t;
+      v.y = a.y + (b.y - a.y) * t;
+      v.z = a.z + (b.z - a.z) * t;
+      return v;
+    },
+    reflect(n) {
+      const d2 = 2 * v.dot(n);
+      v.x -= d2 * n.x;
+      v.y -= d2 * n.y;
+      v.z -= d2 * n.z;
+      return v;
+    },
+    distanceTo(o) { return Math.hypot(v.x - o.x, v.y - o.y, v.z - o.z); }
+  };
+  return v;
+}
+
+// ==========================================
+// 1. STRECKEN-DEFINITION & METALLIC-LACKIERUNGEN
+// ==========================================
+const T = {
+  HALF_W: 78,
+  LAPS: 3,
+  pts: [
+    makeVec3(0, 68, 820),
+    makeVec3(460, 76, 680),
+    makeVec3(820, 92, 320),
+    makeVec3(920, 108, -180),
+    makeVec3(740, 94, -640),
+    makeVec3(310, 82, -880),
+    makeVec3(-220, 96, -860),
+    makeVec3(-680, 114, -560),
+    makeVec3(-910, 95, -120),
+    makeVec3(-840, 80, 380),
+    makeVec3(-520, 72, 720),
+    makeVec3(-220, 68, 840)
+  ],
+  seg: [],
+  powerups: [],
+  spline: null,
+  splineSamples: []
+};
+T.N = T.pts.length;
+
+const PLANES = [
+  { id: 'baron', name: 'Fokker Doppeldecker', desc: 'Sehr wendig · Doppel-Tragfläche + Propeller', speed: 158, turn: 1.75, prop: true },
+  { id: 'dart', name: 'Turbo Dart Racer', desc: 'Ausgewogen · Turboprop + Winglets', speed: 172, turn: 1.56, prop: true },
+  { id: 'viper', name: 'Viper Sport-Jet', desc: 'Schnellster Rundflieger · Düsenantrieb', speed: 186, turn: 1.40, prop: false }
+];
+
+const LIVERIES = [
+  { name: 'Ruby Metallic', main: 0xd90429, accent: 0xf8f9fa, trim: 0x1d3557 },
+  { name: 'Emerald Metallic', main: 0x16a34a, accent: 0xffd166, trim: 0x0f172a },
+  { name: 'Sapphire Metallic', main: 0x0284c7, accent: 0xff9f1c, trim: 0xf8fafc },
+  { name: 'Amber Gold Metallic', main: 0xf59e0b, accent: 0x18181b, trim: 0xfef3c7 },
+  { name: 'Amethyst Metallic', main: 0x9333ea, accent: 0x22d3ee, trim: 0xfaf5ff },
+  { name: 'Copper Rose Metallic', main: 0xe11d48, accent: 0xfde047, trim: 0x1e293b },
+  { name: 'Teal Chrome Metallic', main: 0x0d9488, accent: 0xf97316, trim: 0xf0fdfa },
+  { name: 'Cobalt Steel Metallic', main: 0x2563eb, accent: 0xfacc15, trim: 0x090d16 }
+];
+
+let cfg = { name: 'Pilot', pl: 'baron', lv: 0, diff: 'normal', touch: 'auto' };
+try {
+  const saved = JSON.parse(localStorage.getItem('skyrace_sunset') || '{}');
+  if (saved && typeof saved === 'object') Object.assign(cfg, saved);
+} catch (e) {}
+
+const saveCfg = () => {
+  try { localStorage.setItem('skyrace_sunset', JSON.stringify(cfg)); } catch (e) {}
+};
+
+// ==========================================
+// 2. GERÄTEÜBERGREIFENDE WEBRTC-LOBBY (BIS ZU 6 SPIELER)
+// ==========================================
+const MAX_PLAYERS = 6;
+const MAX_REMOTE_PLAYERS = 5;
+
+let isP2PHost = false;
+let currentRoomId = '';
+const clientId = 'pil_' + Math.random().toString(36).slice(2, 9);
+let peerInstance = null;
+let localBC = null;
+let lobbyHeartbeat = null;
+
+// Live-Sammlung aller verbundenen Remote-Spieler (bis zu 5 Gäste / Peers)
+const peers = new Map(); // peerId -> { id, name, pl, lv, isHost, slotIndex, active, mesh, pos, yaw, pitch, roll, cp, lap, fin, tumbleTimer, lastSeen }
+const peerConnections = new Map(); // peerId/connKey -> PeerJS DataConnection
+const seenMsgIds = new Set();
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[(Math.random() * chars.length) | 0];
+  return code;
+}
+
+function setConnBadge(text, stateClass) {
+  const el = $('connBadge');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'badge ' + (stateClass || 'wait');
+}
+
+function getActiveRemotePeers() {
+  return Array.from(peers.values()).filter(p => p && p.active);
+}
+
+function getOrderedRoomRoster() {
+  const me = {
+    id: clientId,
+    name: cfg.name,
+    pl: cfg.pl,
+    lv: cfg.lv,
+    isHost: isP2PHost,
+    isSelf: true
+  };
+  const remotes = getActiveRemotePeers().slice(0, MAX_REMOTE_PLAYERS).map(rp => ({
+    id: rp.id,
+    name: rp.name || 'Mitspieler',
+    pl: rp.pl || 'dart',
+    lv: typeof rp.lv === 'number' ? rp.lv : 1,
+    isHost: Boolean(rp.isHost),
+    isSelf: false
+  }));
+
+  const roster = [me, ...remotes].slice(0, MAX_PLAYERS);
+  // Host erhält immer Slot 0, Gäste Slots 1..5 deterministisch sortiert nach ID
+  roster.sort((a, b) => {
+    if (a.isHost && !b.isHost) return -1;
+    if (!a.isHost && b.isHost) return 1;
+    return a.id.localeCompare(b.id);
+  });
+
+  roster.forEach((entry, idx) => {
+    entry.slotIndex = idx;
+    if (!entry.isSelf && peers.has(entry.id)) {
+      peers.get(entry.id).slotIndex = idx;
+    }
+  });
+
+  return roster;
+}
+
+function renderLobbyLists() {
+  const roster = getOrderedRoomRoster();
+  const count = roster.length;
+
+  const summaryRow = `<div class="pl" style="background:rgba(255,209,102,.14);border:1px solid rgba(255,209,102,.35)"><b>${count} / ${MAX_PLAYERS} Spieler in der Lobby</b><span>${count >= 2 ? 'Bereit' : 'Wartet'}</span></div>`;
+
+  const playerRows = roster.map(p => {
+    const plane = PLANES.find(pl => pl.id === p.pl) || PLANES[0];
+    const livIdx = ((p.lv % LIVERIES.length) + LIVERIES.length) % LIVERIES.length;
+    const liv = LIVERIES[livIdx] || LIVERIES[0];
+    const colorHex = '#' + liv.main.toString(16).padStart(6, '0');
+    const titleName = p.isSelf ? `${p.name} (Du)` : p.name;
+    const roleLabel = p.isHost ? ' · Host' : '';
+    return `<div class="pl"><span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${colorHex}"></span><b>${titleName}</b>${roleLabel} · ${plane.name}</span><span style="color:#6ee7b7;font-weight:700">Verbunden ✓</span></div>`;
+  });
+
+  if (count < MAX_PLAYERS) {
+    playerRows.push(`<div class="pl" style="opacity:.68"><span>Freie Plätze (${MAX_PLAYERS - count}) · Code <b>${currentRoomId || '------'}</b></span><span>⏳</span></div>`);
+  }
+
+  const fullHtml = summaryRow + playerRows.join('');
+  const hostList = $('hostLobbyList');
+  const guestList = $('guestLobbyList');
+  if (hostList) hostList.innerHTML = fullHtml;
+  if (guestList) guestList.innerHTML = fullHtml;
+}
+
+function rebuildPeerMesh(rp, forcedLv) {
+  if (!rp) return;
+  if (rp.mesh && HAS_THREE && scene) {
+    scene.remove(rp.mesh);
+    rp.mesh = null;
+  }
+  const livIdx = typeof forcedLv === 'number' ? forcedLv : rp.lv;
+  rp.lv = livIdx;
+  const mesh = buildPlaneModel(rp.pl || 'dart', livIdx, rp.name || 'Mitspieler');
+  rp.mesh = mesh;
+  rp.active = true;
+  if (mesh && HAS_THREE && scene) {
+    mesh.position.set(rp.pos.x, rp.pos.y, rp.pos.z);
+    scene.add(mesh);
+  }
+}
+
+function upsertRemotePeer(peerId, meta = {}) {
+  if (!peerId || peerId === clientId) return null;
+  let rp = peers.get(peerId);
+  if (!rp) {
+    if (peers.size >= MAX_REMOTE_PLAYERS && !meta.forceSlot) {
+      return null;
+    }
+    const s0 = T.seg[0] || { p: makeVec3(0, 68, 820) };
+    rp = {
+      id: peerId,
+      name: meta.name || 'Mitspieler',
+      pl: meta.pl || 'dart',
+      lv: typeof meta.lv === 'number' ? meta.lv : ((peers.size + 1) % LIVERIES.length),
+      isHost: Boolean(meta.isHost),
+      slotIndex: peers.size + 1,
+      active: true,
+      mesh: null,
+      pos: makeVec3(s0.p.x, s0.p.y, s0.p.z),
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      cp: 1,
+      lap: 0,
+      fin: null,
+      tumbleTimer: 0,
+      lastSeen: performance.now()
+    };
+    peers.set(peerId, rp);
+    rebuildPeerMesh(rp, rp.lv);
+  } else {
+    rp.active = true;
+    rp.lastSeen = performance.now();
+    if (meta.name) rp.name = meta.name;
+    if (meta.pl) rp.pl = meta.pl;
+    if (typeof meta.isHost === 'boolean') rp.isHost = meta.isHost;
+    if (typeof meta.lv === 'number' && rp.lv !== meta.lv && !running) {
+      rebuildPeerMesh(rp, meta.lv);
+    }
+  }
+  return rp;
+}
+
+function relayThroughHost(msg) {
+  if (!isP2PHost || !msg) return;
+  for (const [connPeerId, conn] of peerConnections.entries()) {
+    if (connPeerId !== msg.sender && connPeerId !== msg.originSender && conn && conn.open) {
+      try { conn.send(msg); } catch (e) {}
+    }
+  }
+}
+
+function handleIncomingOnlineMessage(m) {
+  if (!m || !m.mid || seenMsgIds.has(m.mid)) return;
+  if (m.sender === clientId) return;
+  seenMsgIds.add(m.mid);
+  if (seenMsgIds.size > 5000) {
+    const oldest = seenMsgIds.values().next().value;
+    seenMsgIds.delete(oldest);
+  }
+
+  // Host leitet Nachrichten an alle anderen verbundenen Gäste weiter, damit alle bis zu 6 Spieler synchron bleiben
+  if (isP2PHost && m.t !== 'relay_st') {
+    relayThroughHost(m);
+  }
+
+  if (m.t === 'hello' || m.t === 'welcome') {
+    const wasAlreadyInLobby = peers.has(m.sender);
+    const rp = upsertRemotePeer(m.sender, {
+      name: m.name,
+      pl: m.pl,
+      lv: m.lv,
+      isHost: Boolean(m.senderIsHost)
+    });
+    if (!rp) {
+      notify('Lobby ist bereits voll (maximal 6 Spieler).');
+      return;
+    }
+
+    getOrderedRoomRoster();
+    renderLobbyLists();
+    const totalCount = getOrderedRoomRoster().length;
+    setConnBadge(`Verbunden (${totalCount} / ${MAX_PLAYERS} Spieler) ✓`, 'ok');
+
+    if (!wasAlreadyInLobby) {
+      notify(`${rp.name} ist der Lobby beigetreten (${totalCount}/${MAX_PLAYERS}).`);
+    }
+    if (m.t === 'hello') {
+      sendP2P({ t: 'welcome', name: cfg.name, pl: cfg.pl, lv: cfg.lv });
+    }
+  } else if (m.t === 'start') {
+    if (!running) {
+      notify('Host startet das Rennen!');
+      startRace('p2p');
+    }
+  } else if (m.t === 'st') {
+    const rp = upsertRemotePeer(m.sender, {
+      name: m.name,
+      pl: m.pl,
+      lv: m.lv,
+      isHost: Boolean(m.senderIsHost),
+      forceSlot: true
+    });
+    if (!rp) return;
+    if (Array.isArray(m.p) && m.p.length >= 3) {
+      rp.pos.set(m.p[0], m.p[1], m.p[2]);
+    }
+    rp.yaw = m.y || 0;
+    rp.pitch = m.pt || 0;
+    rp.roll = m.r || 0;
+    rp.cp = typeof m.c === 'number' ? m.c : 1;
+    rp.lap = typeof m.l === 'number' ? m.l : 0;
+    rp.fin = m.f || null;
+    if (isP2PHost) {
+      relayThroughHost({ ...m, t: 'relay_st', originSender: m.sender });
+    }
+  } else if (m.t === 'relay_st' && m.originSender && m.originSender !== clientId) {
+    const rp = upsertRemotePeer(m.originSender, {
+      name: m.name,
+      pl: m.pl,
+      lv: m.lv,
+      forceSlot: true
+    });
+    if (!rp) return;
+    if (Array.isArray(m.p) && m.p.length >= 3) {
+      rp.pos.set(m.p[0], m.p[1], m.p[2]);
+    }
+    rp.yaw = m.y || 0;
+    rp.pitch = m.pt || 0;
+    rp.roll = m.r || 0;
+    rp.cp = typeof m.c === 'number' ? m.c : 1;
+    rp.lap = typeof m.l === 'number' ? m.l : 0;
+    rp.fin = m.f || null;
+  } else if (m.t === 'hit') {
+    if (!m.targetId || m.targetId === clientId) {
+      if (P.shieldTimer <= 0) {
+        P.slowTimer = 3.2;
+        P.tumbleTimer = 1.1;
+        P.cameraShake = 0.75;
+        spawnCrashBurst(P.pos);
+        notify('🪶 Von Feder-Kanone getroffen! Crash & Slow!');
+      }
+    }
+  }
+}
+
+function sendP2P(payload) {
+  if (!currentRoomId) return;
+  const msg = {
+    ...payload,
+    room: currentRoomId,
+    sender: clientId,
+    senderIsHost: isP2PHost,
+    name: cfg.name,
+    pl: cfg.pl,
+    lv: cfg.lv,
+    mid: clientId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
+  };
+
+  for (const conn of peerConnections.values()) {
+    if (conn && conn.open) {
+      try { conn.send(msg); } catch (e) {}
+    }
+  }
+  if (localBC) {
+    try { localBC.postMessage(msg); } catch (e) {}
+  }
+}
+
+function cleanupOnlineLobby() {
+  if (lobbyHeartbeat) {
+    clearInterval(lobbyHeartbeat);
+    lobbyHeartbeat = null;
+  }
+  for (const conn of peerConnections.values()) {
+    try { conn.close(); } catch (e) {}
+  }
+  peerConnections.clear();
+
+  for (const rp of peers.values()) {
+    if (rp && rp.mesh && HAS_THREE && scene) {
+      scene.remove(rp.mesh);
+    }
+  }
+  peers.clear();
+
+  if (peerInstance) {
+    try { peerInstance.destroy(); } catch (e) {}
+    peerInstance = null;
+  }
+  if (localBC) {
+    try { localBC.close(); } catch (e) {}
+    localBC = null;
+  }
+}
+
+function wireDataConnection(conn, knownPeerId) {
+  if (!conn) return;
+  const key = knownPeerId || conn.peer || ('conn_' + Math.random().toString(36).slice(2, 7));
+  peerConnections.set(key, conn);
+
+  conn.on('open', () => {
+    if (isP2PHost && peerConnections.size > MAX_REMOTE_PLAYERS) {
+      try { conn.close(); } catch (e) {}
+      notify('Lobby ist voll (max. 6 Spieler).');
+      return;
+    }
+    const totalCount = getOrderedRoomRoster().length;
+    setConnBadge(`Verbunden (${totalCount} / ${MAX_PLAYERS} Spieler) ✓`, 'ok');
+    sendP2P({ t: 'hello', name: cfg.name, pl: cfg.pl, lv: cfg.lv });
+  });
+
+  conn.on('data', data => {
+    if (data && data.sender && peerConnections.get(data.sender) !== conn) {
+      for (const [k, v] of peerConnections.entries()) {
+        if (v === conn && k !== data.sender) peerConnections.delete(k);
+      }
+      peerConnections.set(data.sender, conn);
+    }
+    handleIncomingOnlineMessage(data);
+  });
+
+  conn.on('close', () => {
+    for (const [k, v] of peerConnections.entries()) {
+      if (v === conn) {
+        peerConnections.delete(k);
+        if (peers.has(k)) {
+          const rp = peers.get(k);
+          if (rp && rp.mesh && HAS_THREE && scene) scene.remove(rp.mesh);
+          peers.delete(k);
+        }
+      }
+    }
+    getOrderedRoomRoster();
+    renderLobbyLists();
+    const totalCount = getOrderedRoomRoster().length;
+    setConnBadge(`Lobby aktiv (${totalCount} / ${MAX_PLAYERS} Spieler)`, 'wait');
+  });
+
+  conn.on('error', () => {
+    setConnBadge('WebRTC-Verbindungsfehler – prüfe den Lobby-Code', 'err');
+  });
+}
+
+function setupOnlineLobby(host, inputCode) {
+  cleanupOnlineLobby();
+  isP2PHost = Boolean(host);
+  const cleanCode = (inputCode || generateRoomCode()).replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+  currentRoomId = cleanCode;
+  seenMsgIds.clear();
+  getOrderedRoomRoster();
+  renderLobbyLists();
+
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      localBC = new BroadcastChannel('skyrace_sunset_bc_' + currentRoomId);
+      localBC.onmessage = e => handleIncomingOnlineMessage(e.data);
+    }
+  } catch (e) {}
+
+  const peerConfig = {
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    }
+  };
+
+  if (typeof window.Peer === 'undefined') {
+    setConnBadge('Lokal-Modus aktiv (PeerJS nicht geladen)', 'wait');
+    sendP2P({ t: 'hello', name: cfg.name, pl: cfg.pl, lv: cfg.lv });
+    return;
+  }
+
+  const hostPeerId = 'skyrace-sunset-lobby-' + currentRoomId;
+
+  try {
+    if (isP2PHost) {
+      setConnBadge(`Erstelle Online-Lobby (max. ${MAX_PLAYERS} Spieler)...`, 'wait');
+      peerInstance = new Peer(hostPeerId, peerConfig);
+
+      peerInstance.on('open', () => {
+        setConnBadge(`Lobby aktiv (1 / ${MAX_PLAYERS} Spieler) – Warte auf Mitspieler...`, 'wait');
+        renderLobbyLists();
+      });
+
+      peerInstance.on('connection', conn => {
+        if (peerConnections.size >= MAX_REMOTE_PLAYERS) {
+          try { conn.close(); } catch (e) {}
+          return;
+        }
+        wireDataConnection(conn);
+      });
+
+      peerInstance.on('error', err => {
+        if (err && err.type === 'unavailable-id') {
+          currentRoomId = generateRoomCode();
+          setText('outCode', currentRoomId);
+          setupOnlineLobby(true, currentRoomId);
+        } else {
+          setConnBadge('Lobby-Fehler: ' + ((err && err.type) || 'Netzwerk'), 'err');
+        }
+      });
+    } else {
+      setConnBadge('Verbinde mit Lobby ' + currentRoomId + '...', 'wait');
+      peerInstance = new Peer(undefined, peerConfig);
+
+      peerInstance.on('open', () => {
+        const conn = peerInstance.connect(hostPeerId, { reliable: true });
+        wireDataConnection(conn, hostPeerId);
+      });
+
+      peerInstance.on('error', err => {
+        if (err && err.type === 'peer-unavailable') {
+          setConnBadge('Lobby "' + currentRoomId + '" nicht gefunden – Code prüfen!', 'err');
+          notify('Lobby ' + currentRoomId + ' nicht gefunden!');
+        } else {
+          setConnBadge('Verbindungsfehler: ' + ((err && err.type) || 'Netzwerk'), 'err');
+        }
+      });
+    }
+  } catch (e) {
+    setConnBadge('Lokal-Modus aktiv', 'wait');
+  }
+
+  lobbyHeartbeat = setInterval(() => {
+    if (currentRoomId) {
+      sendP2P({ t: 'hello', name: cfg.name, pl: cfg.pl, lv: cfg.lv });
+    }
+  }, 1500);
+}
+
+// ==========================================
+// KONTINUIERLICHER CATMULL-ROM SPLINE & STRECKENPUNKTE
+// ==========================================
+for (let i = 0; i < T.N; i++) {
+  const p = T.pts[i];
+  const next = T.pts[(i + 1) % T.N];
+  const fwd = makeVec3().subVectors(next, p).normalize();
+  const right = makeVec3().crossVectors(fwd, makeVec3(0, 1, 0)).normalize();
+  T.seg.push({ p, next, fwd, right });
+}
+
+if (HAS_THREE && THREE.CatmullRomCurve3) {
+  T.spline = new THREE.CatmullRomCurve3(T.pts, true, 'catmullrom', 0.5);
+  const sampleCount = 240;
+  for (let i = 0; i < sampleCount; i++) {
+    const u = i / sampleCount;
+    const pt = T.spline.getPointAt(u);
+    const tan = T.spline.getTangentAt(u).normalize();
+    const flatTan = new THREE.Vector3(tan.x, 0, tan.z);
+    if (flatTan.lengthSq() < 0.0001) flatTan.set(0, 0, -1);
+    else flatTan.normalize();
+    const right = new THREE.Vector3().crossVectors(flatTan, new THREE.Vector3(0, 1, 0)).normalize();
+    T.splineSamples.push({ u, pt, tan, flatTan, right });
+  }
+}
+
+// Projiziert eine Position kontinuierlich auf den geschlossenen Spline
+function projectOntoSpline(pos) {
+  if (!T.spline || T.splineSamples.length === 0) {
+    const fallbackSeg = T.seg[0];
+    return {
+      u: 0,
+      pt: fallbackSeg.p,
+      tan: fallbackSeg.fwd,
+      flatTan: fallbackSeg.fwd,
+      right: fallbackSeg.right,
+      lat: makeVec3().subVectors(pos, fallbackSeg.p).dot(fallbackSeg.right)
+    };
+  }
+
+  let bestIdx = 0;
+  let bestDistSq = Infinity;
+  for (let i = 0; i < T.splineSamples.length; i++) {
+    const sp = T.splineSamples[i].pt;
+    const dx = pos.x - sp.x;
+    const dz = pos.z - sp.z;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      bestIdx = i;
+    }
+  }
+
+  // Lokale Verfeinerung um den nächsten Sample-Punkt für maximale Glätte
+  const nSamples = T.splineSamples.length;
+  const centerU = T.splineSamples[bestIdx].u;
+  let bestU = centerU;
+  let fineBestSq = bestDistSq;
+  const step = 1 / nSamples;
+  for (let offset = -4; offset <= 4; offset++) {
+    const candidateU = (centerU + offset * step * 0.25 + 1) % 1;
+    const cp = T.spline.getPointAt(candidateU);
+    const dx = pos.x - cp.x;
+    const dz = pos.z - cp.z;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < fineBestSq) {
+      fineBestSq = dSq;
+      bestU = candidateU;
+    }
+  }
+
+  const pt = T.spline.getPointAt(bestU);
+  const tan = T.spline.getTangentAt(bestU).normalize();
+  const flatTan = new THREE.Vector3(tan.x, 0, tan.z);
+  if (flatTan.lengthSq() < 0.0001) flatTan.set(0, 0, -1);
+  else flatTan.normalize();
+  const right = new THREE.Vector3().crossVectors(flatTan, new THREE.Vector3(0, 1, 0)).normalize();
+
+  const relX = pos.x - pt.x;
+  const relZ = pos.z - pt.z;
+  const lat = relX * right.x + relZ * right.z;
+
+  return { u: bestU, pt, tan, flatTan, right, lat };
+}
+
+T.ground = (x, z) => {
+  const riverDip = Math.exp(-Math.pow((z - 180 * Math.sin(x * 0.0025)) / 85, 2)) * 16;
+  const hills = 16 + 13 * Math.sin(x * 0.0024) * Math.cos(z * 0.0024) + 5 * Math.cos(x * 0.006 - z * 0.005);
+  return hills - riverDip;
+};
+
+const PU_TYPES = ['cannon', 'plunger', 'turbo', 'shield'];
+for (let i = 3; i < T.N; i += 3) {
+  const s = T.seg[i];
+  const offset = ((i % 3) - 1) * 42;
+  T.powerups.push({ id: i, type: PU_TYPES[((i / 3) | 0) % PU_TYPES.length], pos: s.p.clone().addScaledVector(s.right, offset) });
+}
+
+// ==========================================
+// 3. THREE.JS SONNENUNTERGANG, WELT & VÖGEL
+// ==========================================
+const canvas = $('c');
+let renderer = null, scene = null, camera = null;
+const windmills = [], birdFlocks = [], borderClouds = [], windStreaks = [], crashSparks = [], pitBeacons = [], puMeshes = [];
+let startGate = null, pitCenter = makeVec3(460, 76, 680), pitGroundY = 16, pitHeading = 0;
+let aimLaserLine = null, aimLaserMat = null, aimDot = null, tetherLine = null, plungerHead = null;
+
+if (HAS_THREE && canvas && THREE.WebGLRenderer) {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x3b1d4a);
+    scene.fog = new THREE.FogExp2(0x7a3b58, 0.00024);
+
+    camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 1, 6500);
+    window.addEventListener('resize', () => {
+      if (!renderer || !camera) return;
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    const skyGeo = new THREE.SphereGeometry(5200, 32, 24);
+    const skyPos = skyGeo.attributes.position;
+    const skyCols = [];
+    const cTop = new THREE.Color(0x1f1235);
+    const cMid = new THREE.Color(0x9e3b5c);
+    const cHor = new THREE.Color(0xff9e44);
+    for (let i = 0; i < skyPos.count; i++) {
+      const h = Math.max(0, Math.min(1, skyPos.getY(i) / 4500));
+      const col = new THREE.Color();
+      if (h < 0.35) col.lerpColors(cHor, cMid, h / 0.35);
+      else col.lerpColors(cMid, cTop, (h - 0.35) / 0.65);
+      skyCols.push(col.r, col.g, col.b);
+    }
+    skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(skyCols, 3));
+    scene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false })));
+
+    const sunPos = new THREE.Vector3(-2400, 560, -2800);
+    const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(240, 24, 24), new THREE.MeshBasicMaterial({ color: 0xffcf70, fog: false }));
+    sunDisc.position.copy(sunPos);
+    scene.add(sunDisc);
+
+    const sunHalo = new THREE.Mesh(new THREE.SphereGeometry(420, 24, 24), new THREE.MeshBasicMaterial({ color: 0xff7847, transparent: true, opacity: 0.28, fog: false }));
+    sunHalo.position.copy(sunPos);
+    scene.add(sunHalo);
+
+    scene.add(new THREE.HemisphereLight(0xffb58a, 0x2a1b2e, 1.05));
+    const dirSun = new THREE.DirectionalLight(0xff9d5c, 1.65);
+    dirSun.position.set(-900, 520, -1000);
+    scene.add(dirSun);
+    const rimLight = new THREE.DirectionalLight(0xc084fc, 0.75);
+    rimLight.position.set(700, 450, 900);
+    scene.add(rimLight);
+
+    const tGeo = new THREE.PlaneGeometry(6800, 6800, 120, 120);
+    tGeo.rotateX(-Math.PI / 2);
+    const pAttr = tGeo.attributes.position;
+    const colArr = [];
+    for (let i = 0; i < pAttr.count; i++) {
+      const x = pAttr.getX(i), z = pAttr.getZ(i);
+      const y = T.ground(x, z);
+      pAttr.setY(i, y);
+      const patch = Math.sin(x * 0.0035) * Math.cos(z * 0.0035);
+      if (y < 6.5) colArr.push(0.14, 0.34, 0.56);
+      else if (patch > 0.35) colArr.push(0.76, 0.54, 0.22);
+      else if (patch < -0.35) colArr.push(0.36, 0.52, 0.20);
+      else colArr.push(0.22, 0.44, 0.21);
+    }
+    tGeo.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
+    tGeo.computeVertexNormals();
+    scene.add(new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05 })));
+
+    const barnMat = new THREE.MeshStandardMaterial({ color: 0xa63434, roughness: 0.7, metalness: 0.1 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x382e36, roughness: 0.75, metalness: 0.15 });
+    const hayMat = new THREE.MeshStandardMaterial({ color: 0xe0ac48, roughness: 0.8, metalness: 0.05 });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3c28, roughness: 0.85 });
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0x23593e, roughness: 0.8 });
+
+    let rngSeed = 109;
+    const nextRnd = () => (rngSeed = (rngSeed * 16807) % 2147483647) / 2147483647;
+
+    for (let i = 0; i < 280; i++) {
+      const x = (nextRnd() - 0.5) * 4400;
+      const z = (nextRnd() - 0.5) * 4400;
+      if (T.pts.some(p => Math.hypot(p.x - x, p.z - z) < 165)) continue;
+      const gy = T.ground(x, z);
+      if (gy < 8) continue;
+
+      if (i % 22 === 0) {
+        const barn = new THREE.Mesh(new THREE.BoxGeometry(30, 18, 42), barnMat);
+        barn.position.set(x, gy + 9, z);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(28, 12, 4), roofMat);
+        roof.rotation.y = Math.PI / 4;
+        roof.position.set(x, gy + 24, z);
+        const hay = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 7, 10), hayMat);
+        hay.rotation.z = Math.PI / 2;
+        hay.position.set(x + 22, gy + 5, z + 10);
+        scene.add(barn, roof, hay);
+      } else if (i % 31 === 0) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 3.6, 78, 8), new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.4, metalness: 0.3 }));
+        pole.position.set(x, gy + 39, z);
+        const hub = new THREE.Group();
+        hub.position.set(x, gy + 77, z + 2.5);
+        for (let b = 0; b < 3; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(2.2, 28, 0.5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.2 }));
+          blade.position.y = 13.5;
+          const arm = new THREE.Group();
+          arm.rotation.z = (b * Math.PI * 2) / 3;
+          arm.add(blade);
+          hub.add(arm);
+        }
+        scene.add(pole, hub);
+        windmills.push(hub);
+      } else {
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.9, 9, 6), trunkMat);
+        tr.position.set(x, gy + 4.5, z);
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(7.5 + nextRnd() * 4.5, 0), crownMat);
+        cr.position.set(x, gy + 12.5, z);
+        scene.add(tr, cr);
+      }
+    }
+
+    const birdMat = new THREE.MeshBasicMaterial({ color: 0x24132b, side: THREE.DoubleSide });
+    for (let f = 0; f < 5; f++) {
+      const flock = new THREE.Group();
+      const baseRadius = 2100 + f * 320;
+      const baseY = 440 + f * 75;
+      const birds = [];
+      for (let b = 0; b < 9; b++) {
+        const bird = new THREE.Group();
+        const wingGeo = new THREE.PlaneGeometry(7.5, 2.4);
+        const wingL = new THREE.Mesh(wingGeo, birdMat);
+        wingL.position.set(-3.6, 0, 0);
+        const wingR = new THREE.Mesh(wingGeo, birdMat);
+        wingR.position.set(3.6, 0, 0);
+        bird.add(wingL, wingR);
+        bird.position.set((b % 3 - 1) * 26 + (nextRnd() - 0.5) * 14, (nextRnd() - 0.5) * 12, Math.abs(b - 4) * 14 + (nextRnd() - 0.5) * 10);
+        flock.add(bird);
+        birds.push({ wingL, wingR, phase: b * 0.7 + f });
+      }
+      scene.add(flock);
+      birdFlocks.push({ flock, birds, radius: baseRadius, baseY, angle: f * 1.3, speed: 0.045 + f * 0.008 });
+    }
+
+    const cloudWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffd7ba, roughness: 0.9, metalness: 0.0, transparent: true, opacity: 0.84 });
+    const cloudTintMat = new THREE.MeshStandardMaterial({ color: 0xf4978e, roughness: 0.9, metalness: 0.0, transparent: true, opacity: 0.78 });
+
+    function makeCloudCluster(scale) {
+      const grp = new THREE.Group();
+      const puffs = [
+        { x: 0, y: 0, z: 0, r: 16, m: cloudWhiteMat },
+        { x: 13, y: -2, z: 5, r: 12, m: cloudTintMat },
+        { x: -13, y: -1, z: -4, r: 13, m: cloudWhiteMat },
+        { x: 5, y: 7, z: -6, r: 11, m: cloudWhiteMat },
+        { x: -6, y: -5, z: 9, r: 10, m: cloudTintMat }
+      ];
+      puffs.forEach(pf => {
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(pf.r, 1), pf.m);
+        puff.position.set(pf.x, pf.y, pf.z);
+        puff.rotation.set(nextRnd() * 3, nextRnd() * 3, 0);
+        grp.add(puff);
+      });
+      grp.scale.setScalar(scale);
+      return grp;
+    }
+
+    const cloudSamples = T.splineSamples.length > 0 ? T.splineSamples.filter((_, idx) => idx % 5 === 0) : [];
+    cloudSamples.forEach((sp, idx) => {
+      [-1, 1].forEach(side => {
+        const nearPit = (sp.u < 0.16 && side === 1);
+        const dist = nearPit ? T.HALF_W + 46 : T.HALF_W + 8;
+        const pPos = sp.pt.clone().addScaledVector(sp.right, side * dist);
+        [-24, 18].forEach((altOff, layerIdx) => {
+          const cloud = makeCloudCluster(0.95 + nextRnd() * 0.45);
+          cloud.position.set(
+            pPos.x + (nextRnd() - 0.5) * 14,
+            Math.max(T.ground(pPos.x, pPos.z) + 22, pPos.y + altOff),
+            pPos.z + (nextRnd() - 0.5) * 14
+          );
+          cloud.userData = { baseY: cloud.position.y, phase: idx * 0.35 + layerIdx };
+          scene.add(cloud);
+          borderClouds.push(cloud);
+        });
+      });
+    });
+
+    const windMat = new THREE.MeshBasicMaterial({ color: 0xffe5d9, transparent: true, opacity: 0.55 });
+    for (let i = 0; i < 26; i++) {
+      const streak = new THREE.Mesh(new THREE.BoxGeometry(16, 0.28, 0.28), windMat);
+      streak.visible = false;
+      scene.add(streak);
+      windStreaks.push(streak);
+    }
+
+    const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
+    for (let i = 0; i < 24; i++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), sparkMat);
+      sp.visible = false;
+      scene.add(sp);
+      crashSparks.push({ mesh: sp, vel: new THREE.Vector3(), life: 0 });
+    }
+
+    startGate = new THREE.Mesh(new THREE.TorusGeometry(T.HALF_W * 0.72, 2.6, 8, 36, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffbe0b }));
+    startGate.position.copy(T.seg[0].p);
+    startGate.lookAt(T.seg[0].next);
+    scene.add(startGate);
+
+    pitCenter = T.seg[1].p.clone().addScaledVector(T.seg[1].right, T.HALF_W + 20);
+    pitGroundY = T.ground(pitCenter.x, pitCenter.z);
+    pitHeading = Math.atan2(T.seg[2].p.x - T.seg[1].p.x, T.seg[2].p.z - T.seg[1].p.z);
+
+    const pitPadGroup = new THREE.Group();
+    pitPadGroup.position.set(pitCenter.x, pitGroundY + 0.35, pitCenter.z);
+    pitPadGroup.rotation.y = pitHeading;
+    pitPadGroup.add(new THREE.Mesh(new THREE.BoxGeometry(34, 0.8, 175), new THREE.MeshStandardMaterial({ color: 0x2b303a, roughness: 0.7, metalness: 0.2 })));
+    pitPadGroup.add(new THREE.Mesh(new THREE.BoxGeometry(24, 0.95, 130), new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.5, metalness: 0.35 })));
+
+    const centerLineMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+    for (let zOff = -54; zOff <= 54; zOff += 18) {
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 9), centerLineMat);
+      dash.position.set(0, 0.15, zOff);
+      pitPadGroup.add(dash);
+    }
+
+    const beaconGeo = new THREE.ConeGeometry(2.4, 7.5, 6);
+    beaconGeo.rotateX(Math.PI);
+    const beaconMat = new THREE.MeshBasicMaterial({ color: 0x06d6a0 });
+    [-50, 0, 50].forEach(zPos => {
+      [-15, 15].forEach(xPos => {
+        const beacon = new THREE.Mesh(beaconGeo, beaconMat);
+        beacon.position.set(xPos, 9 + pitCenter.y - pitGroundY, zPos);
+        beacon.userData.baseY = beacon.position.y;
+        pitPadGroup.add(beacon);
+        pitBeacons.push(beacon);
+      });
+    });
+    scene.add(pitPadGroup);
+
+    const pitZoneMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(36, Math.max(24, pitCenter.y - pitGroundY + 18), 175),
+      new THREE.MeshBasicMaterial({ color: 0x06d6a0, wireframe: true, transparent: true, opacity: 0.32 })
+    );
+    pitZoneMesh.position.set(pitCenter.x, (pitGroundY + pitCenter.y) * 0.5 + 4, pitCenter.z);
+    pitZoneMesh.rotation.y = pitHeading;
+    scene.add(pitZoneMesh);
+
+    const puCol = { cannon: 0xffbe0b, plunger: 0xff006e, turbo: 0xff9f1c, shield: 0x00b4d8 };
+    T.powerups.forEach(pu => {
+      const g = new THREE.Group();
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(7.2, 0), new THREE.MeshBasicMaterial({ color: puCol[pu.type] || 0xffbe0b }));
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(10.2, 0.75, 8, 24), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      g.add(gem, halo);
+      g.position.copy(pu.pos);
+      g.userData = { ...pu, cooldown: 0 };
+      scene.add(g);
+      puMeshes.push(g);
+    });
+
+    const aimLaserGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -160)]);
+    aimLaserMat = new THREE.LineBasicMaterial({ color: 0xff2a55, transparent: true, opacity: 0.95 });
+    aimLaserLine = new THREE.Line(aimLaserGeo, aimLaserMat);
+    aimLaserLine.visible = false;
+    scene.add(aimLaserLine);
+
+    aimDot = new THREE.Mesh(new THREE.RingGeometry(2.2, 3.4, 24), new THREE.MeshBasicMaterial({ color: 0xffbe0b, side: THREE.DoubleSide }));
+    aimDot.visible = false;
+    scene.add(aimDot);
+
+    const tetherGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 10)]);
+    tetherLine = new THREE.Line(tetherGeo, new THREE.LineBasicMaterial({ color: 0xff4da6 }));
+    tetherLine.visible = false;
+    scene.add(tetherLine);
+
+    plungerHead = new THREE.Group();
+    const cupMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 1.1, 2.2, 14), new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.4, roughness: 0.35 }));
+    cupMesh.rotation.x = Math.PI / 2;
+    const stickMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 4.5, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.5, roughness: 0.3 }));
+    stickMesh.rotation.x = Math.PI / 2;
+    stickMesh.position.z = 2.4;
+    plungerHead.add(cupMesh, stickMesh);
+    plungerHead.visible = false;
+    scene.add(plungerHead);
+  } catch (err) {
+    renderer = null;
+  }
+}
+
+function spawnCrashBurst(origin) {
+  if (!crashSparks.length) return;
+  crashSparks.forEach((sp, idx) => {
+    const ang = (idx / crashSparks.length) * Math.PI * 2;
+    const spd = 35 + (idx % 5) * 14;
+    sp.mesh.position.set(origin.x, origin.y, origin.z);
+    sp.mesh.visible = true;
+    sp.vel.set(Math.cos(ang) * spd, 22 + (idx % 4) * 12, Math.sin(ang) * spd);
+    sp.life = 0.75;
+  });
+}
+
+// ==========================================
+// 4. METALLIC 3D-FLUGZEUGE & NAMENSTAFELN
+// ==========================================
+function makeNameSprite(labelText, accentHex) {
+  if (!HAS_THREE || !THREE.CanvasTexture || !THREE.Sprite) return null;
+  try {
+    const c2 = document.createElement('canvas');
+    c2.width = 320;
+    c2.height = 76;
+    const ctx = c2.getContext('2d');
+    ctx.fillStyle = 'rgba(18, 12, 28, 0.78)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(14, 10, 292, 54, 16);
+    else ctx.rect(14, 10, 292, 54);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#' + accentHex.toString(16).padStart(6, '0');
+    ctx.stroke();
+
+    ctx.font = 'bold 28px system-ui,-apple-system,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(labelText, 160, 38);
+
+    const tex = new THREE.CanvasTexture(c2);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(22, 5.2, 1);
+    sprite.position.set(0, 6.2, 0);
+    return sprite;
+  } catch (e) {
+    return null;
+  }
+}
+
+function buildPlaneModel(planeId, livIdx, pilotName) {
+  if (!HAS_THREE || !THREE.Group) {
+    return { position: makeVec3(), rotation: { set() {} }, userData: { flame: { visible: false, scale: { setScalar() {} } }, shield: { visible: false } } };
+  }
+  const safeLivIdx = ((livIdx % LIVERIES.length) + LIVERIES.length) % LIVERIES.length;
+  const liv = LIVERIES[safeLivIdx] || LIVERIES[0];
+  const plane = new THREE.Group();
+
+  const mMain = new THREE.MeshStandardMaterial({ color: liv.main, metalness: 0.78, roughness: 0.24 });
+  const mAcc = new THREE.MeshStandardMaterial({ color: liv.accent, metalness: 0.85, roughness: 0.2 });
+  const mTrim = new THREE.MeshStandardMaterial({ color: liv.trim, metalness: 0.72, roughness: 0.28 });
+  const mDark = new THREE.MeshStandardMaterial({ color: 0x1e2229, metalness: 0.55, roughness: 0.45 });
+  const mGlass = new THREE.MeshStandardMaterial({ color: 0x102538, metalness: 0.9, roughness: 0.08 });
+
+  const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.35, 3.2, 14), mAcc);
+  nose.rotation.x = Math.PI / 2; nose.position.z = -4.2;
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.15, 6.2, 14), mMain);
+  hull.rotation.x = Math.PI / 2; hull.position.z = 0.4;
+  const tailC = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.45, 4.4, 14), mMain);
+  tailC.rotation.x = Math.PI / 2; tailC.position.z = 5.6;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.34, 8.6), mTrim);
+  stripe.position.set(0, 0.14, 1.2);
+  plane.add(nose, hull, tailC, stripe);
+
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.12, 14, 10), mGlass);
+  canopy.scale.set(0.86, 0.82, 2.25); canopy.position.set(0, 1.15, -0.4);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), mAcc);
+  helmet.position.set(0, 1.16, -0.3);
+  plane.add(canopy, helmet);
+
+  if (planeId === 'baron') {
+    const wLow = new THREE.Mesh(new THREE.BoxGeometry(14.6, 0.24, 2.3), mMain);
+    wLow.position.set(0, -0.35, -0.6);
+    const wUp = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.24, 2.4), mAcc);
+    wUp.position.set(0, 1.85, -0.9);
+    plane.add(wLow, wUp);
+    [-5.2, -2.2, 2.2, 5.2].forEach(sx => {
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 6), mDark);
+      st.position.set(sx, 0.75, -0.75);
+      plane.add(st);
+    });
+  } else if (planeId === 'viper') {
+    const wL = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.24, 2.8), mMain);
+    wL.position.set(-3.8, 0, 0.5); wL.rotation.y = 0.25;
+    const wR = wL.clone();
+    wR.position.x = 3.8; wR.rotation.y = -0.25;
+    const can = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.18, 1.1), mAcc);
+    can.position.set(0, 0.2, -3.2);
+    plane.add(wL, wR, can);
+  } else {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(15.0, 0.26, 2.6), mMain);
+    wing.position.set(0, -0.1, -0.3);
+    plane.add(wing);
+    [-7.5, 7.5].forEach(wx => {
+      const wl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.4, 1.8), mAcc);
+      wl.position.set(wx, 0.5, -0.3);
+      plane.add(wl);
+    });
+  }
+
+  const hStab = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.2, 1.4), mAcc);
+  hStab.position.set(0, 0.25, 6.8);
+  const vStab = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.5, 1.9), mMain);
+  vStab.position.set(0, 1.35, 6.6);
+  plane.add(hStab, vStab);
+
+  [-1.3, 1.3].forEach(gx => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.4, 6), mDark);
+    leg.position.set(gx, -1.2, -1.5); leg.rotation.z = gx * 0.25;
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.32, 12), mDark);
+    wh.rotation.z = Math.PI / 2; wh.position.set(gx * 1.15, -1.85, -1.5);
+    plane.add(leg, wh);
+  });
+
+  const lRed = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
+  lRed.position.set(-7.4, 0, -0.4);
+  const lGrn = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), new THREE.MeshBasicMaterial({ color: 0x2aff2a }));
+  lGrn.position.set(7.4, 0, -0.4);
+  plane.add(lRed, lGrn);
+
+  const spec = PLANES.find(p => p.id === planeId) || PLANES[0];
+  if (spec.prop) {
+    const prop = new THREE.Group();
+    prop.position.set(0, 0, -5.95);
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 10), mTrim);
+    sp.rotation.x = -Math.PI / 2;
+    const b1 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.34, 0.08), mDark);
+    const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 4.4, 0.08), mDark);
+    prop.add(sp, b1, b2);
+    plane.add(prop);
+    plane.userData.prop = prop;
+  }
+
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.65, 3.6, 10), new THREE.MeshBasicMaterial({ color: 0xff9e00 }));
+  flame.rotation.x = Math.PI / 2; flame.position.set(0, 0, 9.2);
+  plane.add(flame);
+  plane.userData.flame = flame;
+
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(9.2, 16, 16), new THREE.MeshBasicMaterial({ color: 0x00b4d8, wireframe: true, transparent: true, opacity: 0.45 }));
+  shield.visible = false;
+  plane.add(shield);
+  plane.userData.shield = shield;
+
+  if (pilotName) {
+    const sprite = makeNameSprite(pilotName, liv.accent);
+    if (sprite) plane.add(sprite);
+  }
+
+  return plane;
+}
+
+function pickUniqueLiveries(count, preferredIdx) {
+  const used = new Set();
+  const result = [];
+  const startIdx = ((preferredIdx % LIVERIES.length) + LIVERIES.length) % LIVERIES.length;
+  result.push(startIdx);
+  used.add(startIdx);
+  for (let i = 1; i < count; i++) {
+    let candidate = (startIdx + i * 2) % LIVERIES.length;
+    while (used.has(candidate)) candidate = (candidate + 1) % LIVERIES.length;
+    used.add(candidate);
+    result.push(candidate);
+  }
+  return result;
+}
+
+// ==========================================
+// 6. STEUERUNG, TANK/GLEITFLUG, BOX & WAFFEN
+// ==========================================
+let mode = 'solo', running = false, paused = false, tStart = 0;
+let myMesh = null, bots = [], projectiles = [];
+
+const P = {
+  pos: makeVec3(), vel: makeVec3(), yaw: 0, pitch: 0, roll: 0,
+  angVelYaw: 0, angVelPitch: 0, angVelRoll: 0,
+  speed: 140, boost: 100, fuel: 100, hp: 100, cp: 1, lap: 0, fin: null,
+  item: null, shieldTimer: 0, slowTimer: 0, turboTimer: 0,
+  inPit: false, landedPad: false, pitHoldTimer: 0, pitCooldown: 0, pitBannerTimer: 0,
+  crashCooldown: 0, crashBannerTimer: 0, cameraShake: 0, tumbleTimer: 0,
+  grappleTarget: null, grappleTimer: 0, windPush: 0
+};
+
+function grantPitPowerup() {
+  const pool = ['cannon', 'plunger', 'turbo', 'shield'].filter(t => t !== P.item);
+  P.item = pool[(Math.random() * pool.length) | 0];
+}
+
+function progressScore(lap, cp, pos) {
+  const nextPt = T.pts[cp] || T.pts[0];
+  const distToNext = Math.hypot(pos.x - nextPt.x, pos.y - nextPt.y, pos.z - nextPt.z);
+  return lap * 100000 + cp * 1000 - distToNext * 0.2;
+}
+
+function getAllAircraftTargets() {
+  const list = [];
+  bots.forEach(b => {
+    if (b && !b.fin) {
+      list.push({
+        id: null,
+        name: b.name,
+        pos: b.pos,
+        score: progressScore(b.lap, b.cp, b.pos),
+        isAndre: b.name.toLowerCase().includes('andré') || b.name.toLowerCase().includes('andre'),
+        ref: b
+      });
+    }
+  });
+  if (mode === 'p2p') {
+    getActiveRemotePeers().forEach(rp => {
+      if (!rp.fin) {
+        list.push({
+          id: rp.id,
+          name: rp.name,
+          pos: rp.pos,
+          score: progressScore(rp.lap, rp.cp, rp.pos),
+          isAndre: rp.name.toLowerCase().includes('andré') || rp.name.toLowerCase().includes('andre'),
+          ref: rp
+        });
+      }
+    });
+  }
+  return list;
+}
+
+function findPlungerAircraftTarget(requireRange = true) {
+  const fwd = makeVec3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)).normalize();
+  const maxRange = requireRange ? 540 : Infinity;
+  const candidates = getAllAircraftTargets().filter(t => Math.hypot(t.pos.x - P.pos.x, t.pos.y - P.pos.y, t.pos.z - P.pos.z) <= maxRange);
+  if (candidates.length === 0) return null;
+
+  const scored = candidates.map(c => {
+    const toTarget = makeVec3().subVectors(c.pos, P.pos).normalize();
+    const align = Math.max(0, fwd.dot(toTarget));
+    const dist = Math.hypot(c.pos.x - P.pos.x, c.pos.y - P.pos.y, c.pos.z - P.pos.z);
+    const andreBonus = c.isAndre ? 240 : 0;
+    const rankWeight = align * 160 + andreBonus - dist * 0.12;
+    return { ...c, align, dist, rankWeight };
+  });
+
+  scored.sort((a, b) => b.rankWeight - a.rankWeight);
+  return scored[0] || null;
+}
+
+function findCannonAimTarget() {
+  const start = makeVec3(P.pos.x, P.pos.y + 0.4, P.pos.z);
+  const dir = makeVec3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)).normalize();
+  let best = null;
+  let bestDist = 340;
+
+  getAllAircraftTargets().forEach(t => {
+    const toT = makeVec3().subVectors(t.pos, start);
+    const proj = toT.dot(dir);
+    if (proj > 4 && proj < bestDist) {
+      const closest = start.clone().addScaledVector(dir, proj);
+      const perp = Math.hypot(closest.x - t.pos.x, closest.y - t.pos.y, closest.z - t.pos.z);
+      if (perp < 22) {
+        bestDist = proj;
+        best = { ...t, hitPoint: closest, dist: proj };
+      }
+    }
+  });
+  return best;
+}
+
+function applyCrashPhysics(impactPos, normalVec, severity, crashMsg) {
+  const n = normalVec && normalVec.lengthSq() > 0.0001
+    ? normalVec.clone().normalize()
+    : makeVec3(0, 1, 0);
+
+  P.vel.reflect(n).multiplyScalar(Math.max(0.32, 0.72 - severity * 0.25));
+  P.vel.y = Math.max(P.vel.y, n.y * (42 + severity * 35));
+  P.speed = Math.max(48, P.vel.length());
+  P.angVelRoll = (Math.random() > 0.5 ? 1 : -1) * (9 + severity * 6);
+  P.angVelPitch = (Math.random() - 0.5) * (5 + severity * 4);
+  P.angVelYaw = (Math.random() - 0.5) * (4 + severity * 3);
+  P.tumbleTimer = 0.85 + severity * 0.35;
+  P.cameraShake = Math.min(1.2, 0.55 + severity * 0.45);
+  P.crashCooldown = 0.95;
+  P.crashBannerTimer = 2.2;
+  P.hp = Math.max(10, P.hp - Math.round(14 + severity * 14));
+  spawnCrashBurst(impactPos || P.pos);
+  if (crashMsg) notify(crashMsg);
+}
+
+function createSpringProjectile(origin, dir) {
+  if (!HAS_THREE || !scene) return;
+  const grp = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffbe0b, metalness: 0.75, roughness: 0.2 });
+  for (let r = 0; r < 4; r++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.36, 8, 18), mat);
+    ring.position.z = r * 1.1;
+    grp.add(ring);
+  }
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff2a55 }));
+  tip.position.z = -1.4;
+  grp.add(tip);
+
+  grp.position.set(origin.x, origin.y, origin.z);
+  grp.lookAt(origin.x + dir.x, origin.y + dir.y, origin.z + dir.z);
+  scene.add(grp);
+  projectiles.push({ mesh: grp, vel: dir.clone().multiplyScalar(470), life: 2.5 });
+}
+
+function fireItem() {
+  if (!P.item) return;
+  const it = P.item;
+
+  if (it === 'plunger') {
+    const tgt = findPlungerAircraftTarget(true);
+    if (!tgt) {
+      notify('🪠 Kein Ziel in Pömpel-Reichweite! Ziel-Laser auf Gegner richten.');
+      return;
+    }
+    P.item = null;
+    P.grappleTarget = tgt;
+    P.grappleTimer = 1.65;
+    P.turboTimer = 1.45;
+    P.fuel = Math.max(P.fuel, 18);
+    if (aimLaserLine) aimLaserLine.visible = false;
+    if (aimDot) aimDot.visible = false;
+    notify(`🪠 Pömpel trifft ${tgt.name}! Ziehe nach vorne!`);
+    return;
+  }
+
+  P.item = null;
+  if (aimLaserLine) aimLaserLine.visible = false;
+  if (aimDot) aimDot.visible = false;
+
+  if (it === 'cannon') {
+    const fwd = makeVec3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)).normalize();
+    const start = P.pos.clone().addScaledVector(fwd, 11);
+    const lock = findCannonAimTarget();
+    const dir = lock ? makeVec3().subVectors(lock.pos, start).normalize() : fwd;
+    createSpringProjectile(start, dir);
+    notify('🪶 Feder-Kanone abgefeuert!');
+  } else if (it === 'turbo') {
+    P.turboTimer = 3.5;
+    P.boost = 100;
+    P.fuel = Math.min(100, P.fuel + 25);
+    notify('⚡ Turbo gezündet!');
+  } else if (it === 'shield') {
+    P.shieldTimer = 7.0;
+    if (myMesh && myMesh.userData && myMesh.userData.shield) myMesh.userData.shield.visible = true;
+    notify('🛡️ Schild aktiviert!');
+  }
+}
+
+function spawnAll() {
+  if (myMesh && HAS_THREE && scene) {
+    scene.remove(myMesh);
+    myMesh = null;
+  }
+  bots.forEach(b => { if (b && b.mesh && HAS_THREE && scene) scene.remove(b.mesh); });
+  projectiles.forEach(pr => { if (pr && pr.mesh && HAS_THREE && scene) scene.remove(pr.mesh); });
+  bots = [];
+  projectiles = [];
+
+  if (aimLaserLine) aimLaserLine.visible = false;
+  if (aimDot) aimDot.visible = false;
+  if (tetherLine) tetherLine.visible = false;
+  if (plungerHead) plungerHead.visible = false;
+
+  const roster = mode === 'p2p' ? getOrderedRoomRoster() : null;
+  const totalPlanes = mode === 'solo' ? 5 : (mode === 'p2p' ? Math.max(2, roster.length) : 1);
+  const uniqueLivs = pickUniqueLiveries(totalPlanes, cfg.lv);
+
+  myMesh = buildPlaneModel(cfg.pl, uniqueLivs[0], null);
+  if (myMesh && HAS_THREE && scene) scene.add(myMesh);
+
+  const s0 = T.seg[0];
+  const initYaw = Math.atan2(-s0.fwd.x, -s0.fwd.z);
+  const gridLat = [-30, -18, -6, 6, 18, 30];
+
+  const mySlotIdx = mode === 'p2p'
+    ? Math.max(0, roster.findIndex(r => r.id === clientId))
+    : 0;
+  const myLat = mode === 'p2p' ? gridLat[mySlotIdx % gridLat.length] : -16;
+  const myBack = mode === 'p2p' ? -(mySlotIdx % 2) * 14 : 0;
+
+  P.pos.copy(s0.p).addScaledVector(s0.right, myLat).addScaledVector(s0.fwd, myBack);
+  P.yaw = initYaw; P.pitch = 0; P.roll = 0;
+  P.angVelYaw = 0; P.angVelPitch = 0; P.angVelRoll = 0;
+  P.speed = 135; P.boost = 100; P.fuel = 100; P.hp = 100;
+  P.vel.set(-Math.sin(initYaw) * 135, 0, -Math.cos(initYaw) * 135);
+  P.cp = 1; P.lap = 0; P.fin = null;
+  P.item = null; P.shieldTimer = 0; P.slowTimer = 0; P.turboTimer = 0;
+  P.inPit = false; P.landedPad = false; P.pitHoldTimer = 0; P.pitCooldown = 0; P.pitBannerTimer = 0;
+  P.crashCooldown = 0; P.crashBannerTimer = 0; P.cameraShake = 0; P.tumbleTimer = 0;
+  P.grappleTarget = null; P.grappleTimer = 0; P.windPush = 0;
+  if (myMesh && myMesh.userData && myMesh.userData.shield) myMesh.userData.shield.visible = false;
+
+  if (mode === 'p2p') {
+    let livCursor = 1;
+    roster.forEach((entry, idx) => {
+      if (entry.id === clientId) return;
+      const rp = upsertRemotePeer(entry.id, {
+        name: entry.name,
+        pl: entry.pl,
+        lv: entry.lv,
+        isHost: entry.isHost,
+        forceSlot: true
+      });
+      if (!rp) return;
+      let chosenLiv = entry.lv;
+      if (chosenLiv === uniqueLivs[0]) {
+        chosenLiv = uniqueLivs[livCursor % uniqueLivs.length] ?? ((uniqueLivs[0] + livCursor) % LIVERIES.length);
+      }
+      livCursor++;
+      rebuildPeerMesh(rp, chosenLiv);
+
+      const rLat = gridLat[idx % gridLat.length];
+      const rBack = -(idx % 2) * 14;
+      rp.pos.copy(s0.p).addScaledVector(s0.right, rLat).addScaledVector(s0.fwd, rBack);
+      if (rp.mesh && rp.mesh.position && rp.mesh.position.set) {
+        rp.mesh.position.set(rp.pos.x, rp.pos.y, rp.pos.z);
+      }
+      rp.yaw = initYaw; rp.pitch = 0; rp.roll = 0;
+      rp.cp = 1; rp.lap = 0; rp.fin = null; rp.tumbleTimer = 0;
+    });
+  }
+
+  if (mode === 'solo') {
+    const mult = cfg.diff === 'easy' ? 0.86 : cfg.diff === 'hard' ? 1.03 : 0.95;
+    const names = ['André', 'Mia', 'Noah', 'Elena'];
+    for (let i = 0; i < 4; i++) {
+      const botLiv = uniqueLivs[i + 1];
+      const bm = buildPlaneModel(PLANES[i % 3].id, botLiv, names[i]);
+      const lat = (i % 2 === 0 ? 1 : -1) * (18 + i * 11);
+      const bPos = s0.p.clone().addScaledVector(s0.right, lat).addScaledVector(s0.fwd, -18 * (i + 1));
+      if (bm && bm.position && bm.position.set) bm.position.set(bPos.x, bPos.y, bPos.z);
+      if (bm && HAS_THREE && scene) scene.add(bm);
+      bots.push({
+        name: names[i], mesh: bm, pos: bPos, yaw: initYaw, pitch: 0, roll: 0,
+        speed: (158 + i * 4) * mult, cp: 1, lap: 0, fin: null, slowTimer: 0, tumbleTimer: 0, lane: lat * 0.85
+      });
+    }
+  }
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
+  if (id) {
+    const el = $(id);
+    if (el) el.classList.add('on');
+  }
+}
+
+function applyTouchMode() {
+  try {
+    const isTouch = cfg.touch === 'on' || (cfg.touch === 'auto' && ('ontouchstart' in window || navigator.maxTouchPoints > 0));
+    document.body.classList.toggle('touch', Boolean(isTouch));
+  } catch (e) {}
+}
+
+function startRace(m) {
+  try {
+    mode = m || 'solo';
+    const nameInput = $('name');
+    cfg.name = (nameInput && nameInput.value && nameInput.value.trim()) || cfg.name || 'Pilot';
+    saveCfg();
+
+    document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
+    const pauseEl = $('pause');
+    if (pauseEl) pauseEl.classList.remove('on');
+    const hudEl = $('hud');
+    if (hudEl) hudEl.style.display = 'block';
+
+    paused = false;
+    running = true;
+    setText('big', '');
+
+    spawnAll();
+    tStart = performance.now();
+    lastT = performance.now();
+    applyTouchMode();
+
+    if (mode === 'p2p') {
+      sendP2P({ t: 'hello', name: cfg.name, pl: cfg.pl, lv: cfg.lv });
+    }
+  } catch (err) {
+    document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
+    const hudEl = $('hud');
+    if (hudEl) hudEl.style.display = 'block';
+    paused = false;
+    running = true;
+    tStart = performance.now();
+    lastT = performance.now();
+    notify('Rennen gestartet');
+  }
+}
+
+// ==========================================
+// EINGABEN (TASTATUR & TOUCH)
+// ==========================================
+const keys = {};
+let lookBack = false, stickX = 0, stickY = 0, tBoost = false, tBrake = false;
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyF' || e.code === 'Enter') fireItem();
+  if (e.code === 'KeyC') lookBack = true;
+  if (e.code === 'Escape' && running) { paused = !paused; showScreen(paused ? 'pause' : null); }
+});
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+  if (e.code === 'KeyC') lookBack = false;
+});
+
+const stickEl = $('stick'), knobEl = $('knob');
+let stickDragging = false;
+
+function updateStickFromPoint(clientX, clientY) {
+  if (!stickEl || !knobEl) return;
+  const r = stickEl.getBoundingClientRect();
+  const dx = (clientX - (r.left + r.width / 2)) / (r.width / 2);
+  const dy = (clientY - (r.top + r.height / 2)) / (r.height / 2);
+  const l = Math.hypot(dx, dy) || 1;
+  stickX = l > 1 ? dx / l : dx;
+  stickY = l > 1 ? dy / l : dy;
+  knobEl.style.transform = `translate(${stickX * 36}px, ${stickY * 36}px)`;
+}
+
+function resetStick() {
+  stickDragging = false;
+  stickX = 0; stickY = 0;
+  if (knobEl) knobEl.style.transform = '';
+}
+
+if (stickEl) {
+  stickEl.addEventListener('touchstart', e => { e.preventDefault(); stickDragging = true; updateStickFromPoint(e.targetTouches[0].clientX, e.targetTouches[0].clientY); }, { passive: false });
+  stickEl.addEventListener('touchmove', e => { e.preventDefault(); if (stickDragging) updateStickFromPoint(e.targetTouches[0].clientX, e.targetTouches[0].clientY); }, { passive: false });
+  stickEl.addEventListener('touchend', resetStick);
+  stickEl.addEventListener('mousedown', e => { stickDragging = true; updateStickFromPoint(e.clientX, e.clientY); });
+}
+window.addEventListener('mousemove', e => { if (stickDragging) updateStickFromPoint(e.clientX, e.clientY); });
+window.addEventListener('mouseup', () => { if (stickDragging) resetStick(); });
+
+const bindHold = (id, fn) => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('d'); fn(true); }, { passive: false });
+  el.addEventListener('touchend', () => { el.classList.remove('d'); fn(false); });
+  el.addEventListener('mousedown', () => { el.classList.add('d'); fn(true); });
+  el.addEventListener('mouseup', () => { el.classList.remove('d'); fn(false); });
+  el.addEventListener('mouseleave', () => { el.classList.remove('d'); fn(false); });
+};
+bindHold('bBoost', v => tBoost = v);
+bindHold('bBrake', v => tBrake = v);
+bindHold('bLook', v => lookBack = v);
+
+const bFireEl = $('bFire');
+if (bFireEl) {
+  bFireEl.addEventListener('touchstart', e => { e.preventDefault(); fireItem(); }, { passive: false });
+  bFireEl.addEventListener('click', fireItem);
+}
+
+// ==========================================
+// 7. HAUPTSCHLEIFE, KONTINUIERLICHE GRENZEN & RADAR
+// ==========================================
+let lastT = performance.now(), netT = 0;
+const minimapCanvas = $('minimap');
+const minimapCtx = minimapCanvas && minimapCanvas.getContext ? minimapCanvas.getContext('2d') : null;
+
+const mapBounds = (() => {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  T.pts.forEach(pt => {
+    if (pt.x < minX) minX = pt.x;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.z < minZ) minZ = pt.z;
+    if (pt.z > maxZ) maxZ = pt.z;
+  });
+  minX = Math.min(minX, pitCenter.x - 140);
+  maxX = Math.max(maxX, pitCenter.x + 140);
+  minZ = Math.min(minZ, pitCenter.z - 140);
+  maxZ = Math.max(maxZ, pitCenter.z + 140);
+  const span = Math.max(maxX - minX, maxZ - minZ) || 1;
+  const scale = ((minimapCanvas ? minimapCanvas.width : 138) - 34) / span;
+  const half = (minimapCanvas ? minimapCanvas.width : 138) * 0.5;
+  return { cx: (minX + maxX) * 0.5, cz: (minZ + maxZ) * 0.5, scale, half };
+})();
+
+function toRadar(x, z) {
+  return { x: mapBounds.half + (x - mapBounds.cx) * mapBounds.scale, y: mapBounds.half + (z - mapBounds.cz) * mapBounds.scale };
+}
+
+function drawMinimap() {
+  if (!minimapCtx || !minimapCanvas) return;
+  const ctx = minimapCtx;
+  const w = minimapCanvas.width, h = minimapCanvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.beginPath();
+  T.pts.forEach((pt, idx) => {
+    const r = toRadar(pt.x, pt.z);
+    if (idx === 0) ctx.moveTo(r.x, r.y);
+    else ctx.lineTo(r.x, r.y);
+  });
+  ctx.closePath();
+  ctx.strokeStyle = 'rgba(255,220,175,0.5)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  const st = toRadar(T.pts[0].x, T.pts[0].z);
+  ctx.fillStyle = '#ffbe0b';
+  ctx.beginPath();
+  ctx.arc(st.x, st.y, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const pitR = toRadar(pitCenter.x, pitCenter.z);
+  ctx.fillStyle = '#06d6a0';
+  ctx.fillRect(pitR.x - 6, pitR.y - 6, 12, 12);
+  ctx.font = 'bold 9px system-ui,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('BOX', pitR.x, pitR.y - 8);
+
+  bots.forEach(b => {
+    const br = toRadar(b.pos.x, b.pos.z);
+    ctx.fillStyle = b.name.toLowerCase().includes('andr') ? '#ffbe0b' : '#ff6b6b';
+    ctx.beginPath();
+    ctx.arc(br.x, br.y, 3.3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  if (mode === 'p2p') {
+    getActiveRemotePeers().forEach(rp => {
+      const rr = toRadar(rp.pos.x, rp.pos.z);
+      ctx.fillStyle = '#4cc9f0';
+      ctx.beginPath();
+      ctx.arc(rr.x, rr.y, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  const pr = toRadar(P.pos.x, P.pos.z);
+  ctx.translate(pr.x, pr.y);
+  ctx.rotate(-P.yaw);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(0, -6);
+  ctx.lineTo(4.5, 5);
+  ctx.lineTo(0, 2.5);
+  ctx.lineTo(-4.5, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  void h;
+}
+
+function updateAimingLaser() {
+  if (!aimLaserLine || !aimDot || !camera) return;
+  const aimHudEl = $('aimHud');
+  const showLaser = running && !paused && myMesh && (P.item === 'cannon' || P.item === 'plunger');
+  if (!showLaser) {
+    aimLaserLine.visible = false;
+    aimDot.visible = false;
+    if (aimHudEl) aimHudEl.textContent = '';
+    return;
+  }
+
+  const start = new THREE.Vector3(P.pos.x, P.pos.y + 0.4, P.pos.z);
+  const dir = new THREE.Vector3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)).normalize();
+
+  if (P.item === 'plunger') {
+    const tgt = findPlungerAircraftTarget(true);
+    if (tgt) {
+      const end = new THREE.Vector3(tgt.pos.x, tgt.pos.y + 0.6, tgt.pos.z);
+      if (aimLaserMat) aimLaserMat.color.setHex(0xffbe0b);
+      aimLaserLine.geometry.setFromPoints([start, end]);
+      aimLaserLine.visible = true;
+      aimDot.position.copy(end);
+      aimDot.lookAt(camera.position);
+      aimDot.material.color.setHex(0xffbe0b);
+      aimDot.visible = true;
+      if (aimHudEl) aimHudEl.textContent = `🎯 PÖMPEL-ZIEL: ${tgt.name} (${Math.round(tgt.dist)}m) – F zum Ranziehen`;
+    } else {
+      const end = start.clone().addScaledVector(dir, 220);
+      if (aimLaserMat) aimLaserMat.color.setHex(0xff595e);
+      aimLaserLine.geometry.setFromPoints([start, end]);
+      aimLaserLine.visible = true;
+      aimDot.visible = false;
+      if (aimHudEl) aimHudEl.textContent = '🎯 PÖMPEL-LASER: Kein Ziel im Kegel';
+    }
+  } else {
+    const lock = findCannonAimTarget();
+    const end = lock ? new THREE.Vector3(lock.pos.x, lock.pos.y + 0.5, lock.pos.z) : start.clone().addScaledVector(dir, 240);
+    if (aimLaserMat) aimLaserMat.color.setHex(lock ? 0xffbe0b : 0xff2a55);
+    aimLaserLine.geometry.setFromPoints([start, end]);
+    aimLaserLine.visible = true;
+    aimDot.position.copy(end);
+    aimDot.lookAt(camera.position);
+    aimDot.material.color.setHex(lock ? 0xffbe0b : 0xff2a55);
+    aimDot.visible = true;
+    if (aimHudEl) {
+      aimHudEl.textContent = lock
+        ? `🎯 LASER-ERFASSUNG: ${lock.name} (${Math.round(lock.dist)}m)`
+        : '🎯 FEDER-LASER AKTIV';
+    }
+  }
+}
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  try {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+    lastT = now;
+
+    windmills.forEach(w => { w.rotation.z += dt * 1.1; });
+    borderClouds.forEach(c => { c.position.y = c.userData.baseY + Math.sin(now * 0.0012 + c.userData.phase) * 2.2; });
+    pitBeacons.forEach((bk, idx) => {
+      bk.position.y = bk.userData.baseY + Math.sin(now * 0.004 + idx) * 1.6;
+      bk.rotation.y += dt * 2.2;
+    });
+    puMeshes.forEach(m => {
+      m.rotation.y += dt * 2.4;
+      if (m.userData.cooldown > 0) {
+        m.userData.cooldown -= dt;
+        m.visible = m.userData.cooldown <= 0;
+      }
+    });
+
+    crashSparks.forEach(sp => {
+      if (sp.life > 0) {
+        sp.life -= dt;
+        sp.vel.y -= 55 * dt;
+        sp.mesh.position.addScaledVector(sp.vel, dt);
+        if (sp.life <= 0) sp.mesh.visible = false;
+      }
+    });
+
+    birdFlocks.forEach(fl => {
+      fl.angle += fl.speed * dt;
+      const bx = Math.cos(fl.angle) * fl.radius;
+      const bz = Math.sin(fl.angle) * fl.radius;
+      const by = fl.baseY + Math.sin(now * 0.0005 + fl.angle) * 28;
+      fl.flock.position.set(bx, by, bz);
+      fl.flock.rotation.y = -fl.angle;
+
+      fl.birds.forEach(bd => {
+        const flap = Math.sin(now * 0.0085 + bd.phase) * 0.58;
+        bd.wingL.rotation.z = flap;
+        bd.wingR.rotation.z = -flap;
+      });
+    });
+
+    if (!running || paused || !myMesh || !HAS_THREE || !renderer || !scene || !camera) {
+      if (aimLaserLine) aimLaserLine.visible = false;
+      if (aimDot) aimDot.visible = false;
+      if (tetherLine) tetherLine.visible = false;
+      if (plungerHead) plungerHead.visible = false;
+      if (HAS_THREE && renderer && scene && camera) {
+        const a = now * 0.00018;
+        camera.position.set(Math.cos(a) * 1250, 210, Math.sin(a) * 950);
+        camera.lookAt(0, 75, 0);
+        renderer.render(scene, camera);
+      }
+      return;
+    }
+
+    const spec = PLANES.find(p => p.id === cfg.pl) || PLANES[0];
+    const turnInput = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - stickX;
+    const climbInput = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - stickY;
+
+    if (P.slowTimer > 0) P.slowTimer = Math.max(0, P.slowTimer - dt);
+    if (P.turboTimer > 0) P.turboTimer = Math.max(0, P.turboTimer - dt);
+    if (P.pitCooldown > 0) P.pitCooldown = Math.max(0, P.pitCooldown - dt);
+    if (P.pitBannerTimer > 0) P.pitBannerTimer = Math.max(0, P.pitBannerTimer - dt);
+    if (P.crashCooldown > 0) P.crashCooldown = Math.max(0, P.crashCooldown - dt);
+    if (P.crashBannerTimer > 0) P.crashBannerTimer = Math.max(0, P.crashBannerTimer - dt);
+    if (P.cameraShake > 0) P.cameraShake = Math.max(0, P.cameraShake - dt * 1.8);
+    if (P.tumbleTimer > 0) P.tumbleTimer = Math.max(0, P.tumbleTimer - dt);
+    if (P.shieldTimer > 0) {
+      P.shieldTimer = Math.max(0, P.shieldTimer - dt);
+      if (P.shieldTimer === 0 && myMesh.userData && myMesh.userData.shield) myMesh.userData.shield.visible = false;
+    }
+
+    // BOX-Landeplatz prüfen (ungehindert erreichbar & verlassbar)
+    const relPit = makeVec3().subVectors(P.pos, pitCenter);
+    const localForward = Math.abs(relPit.x * Math.sin(pitHeading) + relPit.z * Math.cos(pitHeading));
+    const localSide = Math.abs(relPit.x * Math.cos(pitHeading) - relPit.z * Math.sin(pitHeading));
+    P.inPit = localForward < 98 && localSide < 28;
+
+    const padSurfaceY = pitGroundY + 5.2;
+    P.landedPad = P.inPit && P.pos.y <= padSurfaceY + 6.0;
+
+    if (P.landedPad) {
+      P.pos.y = Math.max(P.pos.y, padSurfaceY);
+      P.pitch = Math.max(0, P.pitch);
+      P.angVelRoll = 0; P.angVelPitch = 0; P.angVelYaw = 0;
+      if (P.pitCooldown <= 0) {
+        if (P.pitHoldTimer <= 0) {
+          P.pitHoldTimer = 5.0;
+          notify('🛬 5-Sekunden-Boxenstopp läuft: Tank wird gefüllt...');
+        }
+        P.pitHoldTimer = Math.max(0, P.pitHoldTimer - dt);
+        const frac = 1 - (P.pitHoldTimer / 5.0);
+        P.fuel = Math.min(100, Math.max(P.fuel, frac * 100));
+        P.boost = Math.min(100, Math.max(P.boost, frac * 100));
+        P.hp = Math.min(100, Math.max(P.hp, frac * 100));
+
+        if (P.pitHoldTimer <= 0) {
+          P.fuel = 100;
+          P.boost = 100;
+          P.hp = 100;
+          P.slowTimer = 0;
+          grantPitPowerup();
+          P.pitCooldown = 4.0;
+          P.pitBannerTimer = 2.8;
+          notify('✅ BOXENSTOPP FERTIG (5s): Tank 100% + Power-up!');
+        }
+      }
+    } else if (P.pitHoldTimer > 0 && !P.inPit) {
+      P.pitHoldTimer = 0;
+    }
+
+    const hasFuel = P.fuel > 0.05;
+    const boosting = hasFuel && (keys['Space'] || tBoost) && P.boost > 2;
+    const braking = keys['ShiftLeft'] || keys['ShiftRight'] || tBrake;
+
+    if (boosting) {
+      P.fuel = Math.max(0, P.fuel - 26 * dt);
+      P.boost = Math.max(0, P.boost - 32 * dt);
+    } else {
+      if (hasFuel) P.fuel = Math.max(0, P.fuel - 1.6 * dt);
+      P.boost = Math.min(100, P.boost + (hasFuel ? 12 : 4) * dt);
+    }
+
+    P.yaw += turnInput * spec.turn * dt;
+    P.roll += (turnInput * 0.65 - P.roll) * 7 * dt;
+
+    let desiredPitch = Math.max(-0.42, Math.min(0.42, climbInput * 0.42));
+    if (!hasFuel && !P.landedPad && climbInput <= 0) {
+      desiredPitch = Math.min(desiredPitch, -0.11);
+    }
+    P.pitch += (desiredPitch - P.pitch) * 6 * dt;
+
+    if (P.tumbleTimer > 0) {
+      P.roll += P.angVelRoll * dt;
+      P.pitch += P.angVelPitch * dt;
+      P.yaw += P.angVelYaw * dt;
+      P.angVelRoll *= Math.pow(0.25, dt);
+      P.angVelPitch *= Math.pow(0.25, dt);
+      P.angVelYaw *= Math.pow(0.25, dt);
+    }
+
+    let targetSpd = spec.speed * (0.75 + 0.25 * (P.hp / 100));
+    if (!hasFuel) targetSpd *= 0.64;
+    if (boosting) targetSpd *= 1.38;
+    if (braking) targetSpd *= 0.58;
+    if (P.landedPad) targetSpd *= 0.35;
+    if (P.turboTimer > 0) targetSpd *= 1.48;
+    if (P.slowTimer > 0) targetSpd *= 0.46;
+
+    P.speed += (targetSpd - P.speed) * 4.5 * dt;
+
+    const dir = makeVec3(-Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), -Math.cos(P.yaw) * Math.cos(P.pitch)).normalize();
+    const desiredVel = dir.clone().multiplyScalar(P.speed);
+    P.vel.lerp(desiredVel, Math.min(1, 6.5 * dt));
+
+    if (P.grappleTimer > 0 && P.grappleTarget && P.grappleTarget.pos) {
+      P.grappleTimer = Math.max(0, P.grappleTimer - dt);
+      const toPlane = makeVec3().subVectors(P.grappleTarget.pos, P.pos);
+      const dist = toPlane.length();
+      if (dist > 4) {
+        const pullDir = toPlane.clone().normalize();
+        P.yaw = Math.atan2(-pullDir.x, -pullDir.z);
+        P.pitch = Math.asin(Math.max(-0.5, Math.min(0.5, pullDir.y)));
+        P.vel.copy(pullDir).multiplyScalar(Math.max(P.speed * 1.65, 290));
+      }
+      if (tetherLine) {
+        tetherLine.visible = true;
+        tetherLine.geometry.setFromPoints([new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z), new THREE.Vector3(P.grappleTarget.pos.x, P.grappleTarget.pos.y, P.grappleTarget.pos.z)]);
+      }
+      if (plungerHead) {
+        plungerHead.visible = true;
+        plungerHead.position.set(P.grappleTarget.pos.x, P.grappleTarget.pos.y, P.grappleTarget.pos.z);
+        plungerHead.lookAt(P.pos.x, P.pos.y, P.pos.z);
+      }
+      if (P.grappleTimer <= 0 || dist < 11) {
+        P.grappleTarget = null;
+        if (tetherLine) tetherLine.visible = false;
+        if (plungerHead) plungerHead.visible = false;
+      }
+    } else {
+      if (tetherLine) tetherLine.visible = false;
+      if (plungerHead) plungerHead.visible = false;
+    }
+
+    P.pos.addScaledVector(P.vel, dt);
+
+    const terrainH = T.ground(P.pos.x, P.pos.z);
+    const minH = P.inPit ? padSurfaceY : terrainH + 5.5;
+    if (!P.inPit && P.pos.y <= terrainH + 5.5 && P.crashCooldown <= 0) {
+      P.pos.y = terrainH + 6.5;
+      const impactSeverity = Math.min(1.5, Math.max(0.4, (P.speed / 160) + Math.abs(Math.min(0, P.vel.y)) / 50));
+      applyCrashPhysics(
+        makeVec3(P.pos.x, terrainH + 1, P.pos.z),
+        makeVec3(0, 1, 0),
+        impactSeverity,
+        '💥 BODEN-CRASH! Physik-Abprall & Trudeln – hochziehen oder BOX anfliegen!'
+      );
+    } else if (P.pos.y < minH) {
+      P.pos.y = minH;
+      if (P.vel.y < 0) P.vel.y = 0;
+    }
+    if (P.pos.y > 280) {
+      P.pos.y = 280;
+      if (P.vel.y > 0) P.vel.y = 0;
+    }
+
+    // Luft-Kollision mit KI-Flugzeugen
+    if (P.crashCooldown <= 0) {
+      for (const b of bots) {
+        const sep = makeVec3().subVectors(P.pos, b.pos);
+        const d = sep.length();
+        if (d < 15.5) {
+          const normal = d > 0.001 ? sep.normalize() : makeVec3(1, 0.2, 0).normalize();
+          P.pos.addScaledVector(normal, 16 - d);
+          b.pos.addScaledVector(normal, -(16 - d) * 0.6);
+          b.tumbleTimer = 1.05;
+          b.slowTimer = 2.2;
+          applyCrashPhysics(
+            P.pos.clone().lerp(b.pos, 0.5),
+            normal,
+            1.0,
+            `💥 KOLLISION IN DER LUFT mit ${b.name}! Abprall & Trudeln!`
+          );
+          break;
+        }
+      }
+    }
+
+    // ==========================================
+    // KONTINUIERLICHE SPLINE-GRENZÜBERWACHUNG (OHNE SPRÜNGE & OHNE BOX-BLOCKADE)
+    // ==========================================
+    const proj = projectOntoSpline(P.pos);
+    const inPitCorridor = P.inPit || (proj.u < 0.17 && proj.lat > 0);
+    const allowedHalfW = inPitCorridor ? (T.HALF_W + 52) : T.HALF_W;
+    const excessLat = Math.abs(proj.lat) - allowedHalfW;
+
+    if (excessLat > 0 && !P.inPit) {
+      const inwardSign = -Math.sign(proj.lat);
+      const softFactor = Math.min(2.2, excessLat / 24);
+      const restoreSpeed = (55 + excessLat * 3.4) * softFactor;
+
+      // Sanfte Positionshilfe nach innen, niemals hartes Zurückteleportieren auf die Mittellinie
+      P.pos.x += proj.right.x * inwardSign * restoreSpeed * dt;
+      P.pos.z += proj.right.z * inwardSign * restoreSpeed * dt;
+
+      // Sanfte Aerodynamik-Lenk- und Rollhilfe Richtung Strecke
+      const trackYaw = Math.atan2(-proj.flatTan.x, -proj.flatTan.z);
+      let yawDiff = trackYaw - P.yaw;
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+      P.yaw += yawDiff * Math.min(1, (1.4 + softFactor * 1.1) * dt);
+      P.roll += (inwardSign * Math.min(0.58, 0.25 + softFactor * 0.2) - P.roll) * 5.5 * dt;
+
+      P.windPush = inwardSign;
+      windStreaks.forEach(ws => {
+        ws.visible = true;
+        if (!ws.userData.active) {
+          ws.userData.active = true;
+          ws.position.set(
+            P.pos.x + (Math.random() - 0.5) * 45,
+            P.pos.y + (Math.random() - 0.5) * 22,
+            P.pos.z + (Math.random() - 0.5) * 45
+          );
+        }
+        ws.lookAt(ws.position.x + proj.right.x * inwardSign, ws.position.y, ws.position.z + proj.right.z * inwardSign);
+        ws.position.x += proj.right.x * inwardSign * 220 * dt;
+        ws.position.z += proj.right.z * inwardSign * 220 * dt;
+        if (Math.hypot(ws.position.x - P.pos.x, ws.position.y - P.pos.y, ws.position.z - P.pos.z) > 55) {
+          ws.userData.active = false;
+        }
+      });
+    } else {
+      P.windPush = 0;
+      windStreaks.forEach(ws => { ws.visible = false; ws.userData.active = false; });
+    }
+
+    // Power-up Sammel-Logik
+    for (const m of puMeshes) {
+      if (m.visible && Math.hypot(P.pos.x - m.position.x, P.pos.y - m.position.y, P.pos.z - m.position.z) < 22) {
+        m.visible = false;
+        m.userData.cooldown = 10;
+        P.item = m.userData.type;
+        const labels = { cannon: '🪶 Feder-Kanone + Laser', plunger: '🪠 Pömpel + Laser', turbo: '⚡ Turbo', shield: '🛡️ Schild' };
+        notify('Power-up: ' + (labels[P.item] || P.item));
+      }
+    }
+
+    // Projektil-Kollision mit Bots & allen verbundenen Online-Spielern
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const pr = projectiles[i];
+      pr.life -= dt;
+      pr.mesh.position.addScaledVector(pr.vel, dt);
+      pr.mesh.rotation.z += dt * 18;
+
+      bots.forEach(b => {
+        if (Math.hypot(pr.mesh.position.x - b.pos.x, pr.mesh.position.y - b.pos.y, pr.mesh.position.z - b.pos.z) < 18) {
+          b.slowTimer = 3.2;
+          b.tumbleTimer = 1.25;
+          const pushAway = makeVec3(b.pos.x - pr.mesh.position.x, b.pos.y - pr.mesh.position.y, b.pos.z - pr.mesh.position.z).normalize();
+          b.pos.addScaledVector(pushAway, 14);
+          spawnCrashBurst(b.pos);
+          notify(`🪶 ${b.name} von Feder-Kanone getroffen & gecrasht!`);
+          pr.life = 0;
+        }
+      });
+
+      if (mode === 'p2p') {
+        getActiveRemotePeers().forEach(rp => {
+          if (Math.hypot(pr.mesh.position.x - rp.pos.x, pr.mesh.position.y - rp.pos.y, pr.mesh.position.z - rp.pos.z) < 18) {
+            sendP2P({ t: 'hit', targetId: rp.id });
+            spawnCrashBurst(rp.pos);
+            notify(`🪶 ${rp.name} getroffen!`);
+            pr.life = 0;
+          }
+        });
+      }
+
+      if (pr.life <= 0) {
+        scene.remove(pr.mesh);
+        projectiles.splice(i, 1);
+      }
+    }
+
+    // Checkpoint & Rundenfortschritt
+    const nextPt = T.pts[P.cp];
+    if (Math.hypot(P.pos.x - nextPt.x, P.pos.z - nextPt.z) < 135) {
+      P.cp++;
+      if (P.cp >= T.N) {
+        P.cp = 0;
+        P.lap++;
+        if (mode !== 'train' && P.lap >= T.LAPS && !P.fin) {
+          P.fin = (now - tStart) / 1000;
+          finishRace();
+          return;
+        }
+      }
+    }
+
+    // KI-Flugzeuge aktualisieren
+    bots.forEach(b => {
+      if (b.fin) return;
+      if (b.slowTimer > 0) b.slowTimer = Math.max(0, b.slowTimer - dt);
+      if (b.tumbleTimer > 0) b.tumbleTimer = Math.max(0, b.tumbleTimer - dt);
+      const target = T.pts[b.cp].clone().addScaledVector(T.seg[b.cp].right, b.lane);
+      const desiredYaw = Math.atan2(-(target.x - b.pos.x), -(target.z - b.pos.z));
+      let diff = desiredYaw - b.yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      b.yaw += Math.max(-1.6 * dt, Math.min(1.6 * dt, diff));
+      b.roll = b.tumbleTimer > 0 ? (b.roll + dt * 14) : Math.max(-0.55, Math.min(0.55, diff * 1.4));
+      b.pitch = b.tumbleTimer > 0 ? Math.sin(now * 0.025) * 0.45 : Math.max(-0.3, Math.min(0.3, (target.y - b.pos.y) * 0.015));
+
+      const spd = b.speed * (b.slowTimer > 0 ? 0.45 : 1.0);
+      const bDir = makeVec3(-Math.sin(b.yaw) * Math.cos(b.pitch), Math.sin(b.pitch), -Math.cos(b.yaw) * Math.cos(b.pitch));
+      b.pos.addScaledVector(bDir, spd * dt);
+      if (b.mesh && b.mesh.position && b.mesh.position.set) b.mesh.position.set(b.pos.x, b.pos.y, b.pos.z);
+      if (b.mesh && b.mesh.rotation && b.mesh.rotation.set) b.mesh.rotation.set(b.pitch, b.yaw, b.roll, 'YXZ');
+      if (b.mesh && b.mesh.userData && b.mesh.userData.prop) b.mesh.userData.prop.rotation.z += dt * 38;
+
+      if (Math.hypot(b.pos.x - target.x, b.pos.z - target.z) < 135) {
+        b.cp++;
+        if (b.cp >= T.N) { b.cp = 0; b.lap++; if (b.lap >= T.LAPS) b.fin = (now - tStart) / 1000; }
+      }
+    });
+
+    // Netzwerk-Synchronisation für bis zu 6 Spieler
+    if (mode === 'p2p') {
+      netT += dt;
+      if (netT > 0.14) {
+        netT = 0;
+        sendP2P({ t: 'st', p: [P.pos.x, P.pos.y, P.pos.z], y: P.yaw, pt: P.pitch, r: P.roll, c: P.cp, l: P.lap, f: P.fin });
+      }
+    }
+
+    const drawRoll = P.tumbleTimer > 0 ? (P.roll + dt * 15) : P.roll;
+    if (myMesh.position && myMesh.position.set) myMesh.position.set(P.pos.x, P.pos.y, P.pos.z);
+    if (myMesh.rotation && myMesh.rotation.set) myMesh.rotation.set(P.pitch, P.yaw, drawRoll, 'YXZ');
+    if (myMesh.userData && myMesh.userData.prop) myMesh.userData.prop.rotation.z += dt * (hasFuel ? 44 : 12);
+    if (myMesh.userData && myMesh.userData.flame) {
+      myMesh.userData.flame.visible = hasFuel || P.turboTimer > 0;
+      myMesh.userData.flame.scale.setScalar(0.75 + Math.random() * 0.45);
+    }
+
+    updateAimingLaser();
+
+    if (mode === 'p2p') {
+      getActiveRemotePeers().forEach(rp => {
+        if (!rp.mesh) return;
+        if (rp.mesh.position && rp.mesh.position.lerp) {
+          rp.mesh.position.lerp(new THREE.Vector3(rp.pos.x, rp.pos.y, rp.pos.z), 0.28);
+        } else if (rp.mesh.position && rp.mesh.position.set) {
+          rp.mesh.position.set(rp.pos.x, rp.pos.y, rp.pos.z);
+        }
+        if (rp.mesh.rotation && rp.mesh.rotation.set) {
+          rp.mesh.rotation.set(rp.pitch, rp.yaw, rp.roll, 'YXZ');
+        }
+        if (rp.mesh.userData && rp.mesh.userData.prop) rp.mesh.userData.prop.rotation.z += dt * 42;
+      });
+    }
+
+    // Verfolgerkamera
+    const camDist = lookBack ? -24 : 22;
+    const camOffset = new THREE.Vector3(Math.sin(P.yaw) * camDist, 6.2, Math.cos(P.yaw) * camDist);
+    const desiredCam = new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z).add(camOffset);
+    if (P.cameraShake > 0) {
+      desiredCam.x += (Math.random() - 0.5) * 4.5 * P.cameraShake;
+      desiredCam.y += (Math.random() - 0.5) * 4.5 * P.cameraShake;
+    }
+    camera.position.lerp(desiredCam, 0.28);
+    const lookTarget = lookBack
+      ? new THREE.Vector3(P.pos.x + Math.sin(P.yaw) * 40, P.pos.y + 2, P.pos.z + Math.cos(P.yaw) * 40)
+      : new THREE.Vector3(P.pos.x - Math.sin(P.yaw) * 35, P.pos.y + P.pitch * 25, P.pos.z - Math.cos(P.yaw) * 35);
+    camera.lookAt(lookTarget);
+
+    // HUD aktualisieren
+    setText('spd', Math.round(P.speed * 1.9) + ' km/h');
+    setText('lap', mode === 'train' ? 'Freier Rundflug' : `Runde ${Math.min(P.lap + 1, T.LAPS)}/${T.LAPS}`);
+    setText('tm', mode === 'train' ? '' : ((now - tStart) / 1000).toFixed(1) + ' s');
+    if ($('barFuel')) $('barFuel').style.width = P.fuel + '%';
+    if ($('barBoost')) $('barBoost').style.width = P.boost + '%';
+    if ($('barHp')) $('barHp').style.width = P.hp + '%';
+
+    const itemShort = { cannon: 'FEDER', plunger: 'PÖMPEL', turbo: 'TURBO', shield: 'SCHILD' };
+    setText('bFire', P.item ? (itemShort[P.item] || P.item.toUpperCase()) : 'ITEM');
+
+    let st = '';
+    if (P.crashBannerTimer > 0) st = '💥 BODEN-CRASH! Höhe halten & BOX anfliegen!';
+    else if (P.pitBannerTimer > 0) st = '✅ BOXENSTOPP ABGESCHLOSSEN (5s): Tank 100% + Power-up!';
+    else if (P.landedPad && P.pitHoldTimer > 0) st = `🛬 BOXENSTOPP: Tanke auf... ${P.pitHoldTimer.toFixed(1)}s`;
+    else if (P.inPit) st = '🛬 LANDEPLATZ (BOX): Nach unten sinken für 5s Tank-Stopp!';
+    else if (!hasFuel) st = '🪫 TANK LEER – GLEITFLUG (langsamer)! Zur BOX fliegen!';
+    else if (P.grappleTarget) st = `🪠 PÖMPEL ZIEHT AN ${P.grappleTarget.name.toUpperCase()}!`;
+    else if (P.windPush !== 0) st = '💨 SEITENWIND! Wolken-Grenze erreicht';
+    else if (P.slowTimer > 0) st = `⚠️ GETROFFEN / SLOW! (${P.slowTimer.toFixed(1)}s)`;
+    else if (P.item === 'cannon') st = '🪶 FEDER-KANONE + LASER BEREIT (F / ITEM)';
+    else if (P.item === 'plunger') st = '🪠 PÖMPEL + LASER BEREIT (F / ITEM)';
+    else if (P.item) st = `Item bereit: ${P.item.toUpperCase()} (F / ITEM)`;
+    setText('statusHud', st);
+
+    if (mode !== 'train') {
+      const all = [{ name: cfg.name, sc: progressScore(P.lap, P.cp, P.pos) }];
+      bots.forEach(b => all.push({ name: b.name, sc: progressScore(b.lap, b.cp, b.pos) }));
+      if (mode === 'p2p') {
+        getActiveRemotePeers().forEach(rp => all.push({ name: rp.name, sc: progressScore(rp.lap, rp.cp, rp.pos) }));
+      }
+      all.sort((a, b) => b.sc - a.sc);
+      setText('rank', `${all.findIndex(x => x.name === cfg.name) + 1}. Platz`);
+    } else {
+      setText('rank', '');
+    }
+
+    drawMinimap();
+    renderer.render(scene, camera);
+  } catch (err) {
+    // Keine ungefangenen Fehler im Render-Loop
+  }
+}
+
+window.addEventListener('load', () => {
+  requestAnimationFrame(loop);
+});
+
+function finishRace() {
+  running = false;
+  if (aimLaserLine) aimLaserLine.visible = false;
+  if (aimDot) aimDot.visible = false;
+  if (tetherLine) tetherLine.visible = false;
+  if (plungerHead) plungerHead.visible = false;
+  if ($('hud')) $('hud').style.display = 'none';
+
+  const list = [{ name: cfg.name, time: P.fin }];
+  bots.forEach(b => list.push({ name: b.name, time: b.fin }));
+  if (mode === 'p2p') {
+    getActiveRemotePeers().forEach(rp => list.push({ name: rp.name, time: rp.fin }));
+  }
+  list.sort((a, b) => (a.time ?? 9999) - (b.time ?? 9999));
+
+  if ($('rlist')) {
+    $('rlist').innerHTML = list.map((r, i) =>
+      `<div class="pl"><b>${i + 1}. Platz · ${r.name}</b><span>${r.time ? r.time.toFixed(2) + ' s' : 'Im Flug'}</span></div>`
+    ).join('');
+  }
+  showScreen('res');
+}
+
+// ==========================================
+// 8. MENÜ, HANGAR & ONLINE-LOBBY
+// ==========================================
+function bindTap(id, handler) {
+  const el = $(id);
+  if (!el) return;
+  let lastTapTime = 0;
+  const trigger = e => {
+    if (e && e.type === 'touchend') e.preventDefault();
+    const now = performance.now();
+    if (now - lastTapTime < 260) return;
+    lastTapTime = now;
+    handler(e);
+  };
+  el.addEventListener('touchend', trigger, { passive: false });
+  el.addEventListener('click', trigger);
+}
+
+if ($('name')) $('name').value = cfg.name;
+
+function renderHangar() {
+  if ($('planes')) {
+    $('planes').innerHTML = PLANES.map(p =>
+      `<div class="opt ${cfg.pl === p.id ? 'a' : ''}" data-pl="${p.id}"><div><b>${p.name}</b><br><small>${p.desc}</small></div><span>${cfg.pl === p.id ? '✓' : ''}</span></div>`
+    ).join('');
+    document.querySelectorAll('[data-pl]').forEach(el => {
+      el.onclick = () => { cfg.pl = el.dataset.pl; renderHangar(); };
+    });
+  }
+
+  if ($('livs')) {
+    $('livs').innerHTML = LIVERIES.map((l, idx) =>
+      `<div class="sw ${cfg.lv === idx ? 'a' : ''}" data-lv="${idx}" title="${l.name}" style="background:#${l.main.toString(16).padStart(6, '0')};border-bottom:8px solid #${l.accent.toString(16).padStart(6, '0')}"></div>`
+    ).join('');
+    document.querySelectorAll('[data-lv]').forEach(el => {
+      el.onclick = () => { cfg.lv = +el.dataset.lv; renderHangar(); };
+    });
+  }
+
+  if ($('diff')) $('diff').value = cfg.diff;
+  if ($('touch')) $('touch').value = cfg.touch;
+}
+
+bindTap('bSolo', () => startRace('solo'));
+bindTap('bTrain', () => startRace('train'));
+bindTap('bHangar', () => { renderHangar(); showScreen('hangar'); });
+bindTap('bBack', () => {
+  if ($('diff')) cfg.diff = $('diff').value;
+  if ($('touch')) cfg.touch = $('touch').value;
+  saveCfg();
+  showScreen('menu');
+});
+
+bindTap('bP2pHost', () => {
+  cfg.name = ($('name') && $('name').value.trim()) || 'Pilot';
+  saveCfg();
+  setText('p2pTitle', 'Online-Lobby erstellen (max. 6 Spieler)');
+  if ($('hostBox')) $('hostBox').style.display = 'flex';
+  if ($('joinBox')) $('joinBox').style.display = 'none';
+  const newCode = generateRoomCode();
+  setText('outCode', newCode);
+  setupOnlineLobby(true, newCode);
+  showScreen('p2p');
+});
+
+bindTap('bP2pJoin', () => {
+  cfg.name = ($('name') && $('name').value.trim()) || 'Pilot';
+  saveCfg();
+  setText('p2pTitle', 'Online-Lobby beitreten (max. 6 Spieler)');
+  if ($('hostBox')) $('hostBox').style.display = 'none';
+  if ($('joinBox')) $('joinBox').style.display = 'flex';
+  if ($('inCode')) $('inCode').value = '';
+  setConnBadge('6-stelligen Code eingeben & beitreten', 'wait');
+  renderLobbyLists();
+  showScreen('p2p');
+});
+
+bindTap('bCopyOut', () => {
+  const code = (($('outCode') && $('outCode').textContent) || '').trim();
+  const tmp = document.createElement('textarea');
+  tmp.value = code;
+  document.body.appendChild(tmp);
+  tmp.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(tmp);
+  notify('Lobby-Code ' + code + ' kopiert!');
+});
+
+bindTap('bCopyLink', () => {
+  const code = (($('outCode') && $('outCode').textContent) || '').trim();
+  const url = new URL(window.location.href);
+  url.searchParams.set('room', code);
+  const tmp = document.createElement('textarea');
+  tmp.value = url.toString();
+  document.body.appendChild(tmp);
+  tmp.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(tmp);
+  notify('Direkt-Link mit Lobby-Code kopiert!');
+});
+
+const inCodeEl = $('inCode');
+if (inCodeEl) {
+  inCodeEl.addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+    if (e.target.value.length === 6) {
+      cfg.name = ($('name') && $('name').value.trim()) || 'Pilot';
+      saveCfg();
+      setupOnlineLobby(false, e.target.value);
+    }
+  });
+}
+
+bindTap('bJoinGo', () => {
+  cfg.name = ($('name') && $('name').value.trim()) || 'Pilot';
+  saveCfg();
+  const code = (($('inCode') && $('inCode').value) || '').trim().toUpperCase();
+  if (code.length < 4) {
+    setConnBadge('Bitte gültigen 6-stelligen Lobby-Code eingeben!', 'err');
+    return;
+  }
+  setupOnlineLobby(false, code);
+});
+
+bindTap('bStartP2P', () => {
+  sendP2P({ t: 'start' });
+  startRace('p2p');
+});
+
+bindTap('bLeaveP2P', () => {
+  cleanupOnlineLobby();
+  showScreen('menu');
+});
+
+bindTap('bPause', () => { paused = true; showScreen('pause'); });
+bindTap('bResume', () => { paused = false; showScreen(null); });
+bindTap('bRestart', () => startRace(mode));
+bindTap('bQuit', () => {
+  running = false;
+  cleanupOnlineLobby();
+  if ($('hud')) $('hud').style.display = 'none';
+  showScreen('menu');
+});
+bindTap('rAgain', () => startRace(mode));
+bindTap('rMenu', () => {
+  cleanupOnlineLobby();
+  showScreen('menu');
+});
+
+// Automatischer Lobby-Beitritt über ?room=CODE Link
+(() => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const roomParam = (params.get('room') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6);
+    if (roomParam.length >= 4) {
+      setText('p2pTitle', 'Online-Lobby beitreten (max. 6 Spieler)');
+      if ($('hostBox')) $('hostBox').style.display = 'none';
+      if ($('joinBox')) $('joinBox').style.display = 'flex';
+      if ($('inCode')) $('inCode').value = roomParam;
+      showScreen('p2p');
+      setupOnlineLobby(false, roomParam);
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
