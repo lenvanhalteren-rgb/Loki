@@ -1,0 +1,30 @@
+{
+  "version": "143de2fbc9cf818d",
+  "images": {
+    "bmx": "bike-bmx.webp",
+    "trials": "bike-trials.webp",
+    "dj": "bike-dj.webp",
+    "hardtail": "bike-hardtail.webp",
+    "trail": "bike-trail.webp",
+    "fat": "bike-fat.webp",
+    "enduro": "bike-enduro.webp",
+    "eurus": "bike-eurus.webp",
+    "dh": "bike-dh.webp",
+    "atherton": "bike-atherton.webp",
+    "raaw": "bike-raaw.webp",
+    "yt": "bike-yt.webp",
+    "yeti": "bike-yeti.webp",
+    "v10": "bike-v10.webp",
+    "city": "bike-city.webp",
+    "stumpjumper": "bike-stumpjumper.webp",
+    "klunker": "bike-klunker.webp",
+    "superv": "bike-superv.webp",
+    "zaskar": "bike-zaskar.webp",
+    "sego": "bike-sego.webp",
+    "kids": "bike-kids.webp",
+    "paralititan": "bike-paralititan.webp",
+    "ski": "bike-ski.webp",
+    "ski3": "bike-ski3.webp",
+    "orbea": "bike-orbea.webp"
+  }
+}

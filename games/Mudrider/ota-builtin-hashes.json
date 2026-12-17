@@ -1,0 +1,568 @@
+{
+  "files": {
+    ".game-package": {
+      "sha256": "f8e3ab2b5728f758063281cc4adc2c6103377c1b1c44935a1a23880a0980ad3f",
+      "size": 70
+    },
+    "assets/AlineGamePage-yl8Hruk5.js": {
+      "sha256": "6b97e4c7a624a3d96b527263b475c55217389b61ef3e5cb179295870bb5d2948",
+      "size": 16884
+    },
+    "assets/CityStairsPage-DFpjsi_g.js": {
+      "sha256": "311c282c6c2714f7c00e65e4ddf03b44027b073eccc6b2ed03bafe52ad244489",
+      "size": 15853
+    },
+    "assets/ContentPageLayout-CwYCygX8.js": {
+      "sha256": "e13b734dc7f36602dc63fd29c5503e9e4141b67323bb49359e594954b8df4bb2",
+      "size": 1829
+    },
+    "assets/DreamTrackPage-VpnmmC0W.js": {
+      "sha256": "21eee1b158b3c8f0969592372ebf5e293294b6b7facdc3f234a9211121356fab",
+      "size": 35145
+    },
+    "assets/ForgotPassword-CGTkytlk.js": {
+      "sha256": "0a7f0a242267431311fe4251438b5e81b177b86b83ee5734161fad18ca552e23",
+      "size": 554
+    },
+    "assets/GameForgotPasswordPanel-DSDsQMSJ.js": {
+      "sha256": "260163f884135fbc51518d64046720c4451f65a0ef82080185e2be5e494481ad",
+      "size": 28028
+    },
+    "assets/GameForgotPasswordPanel-jqcLHsbW.css": {
+      "sha256": "63d408b7f579a3c8217ea254e1c653813dd1fe8e176f1101a824dd5984f7cc3c",
+      "size": 13444
+    },
+    "assets/GameHomePage-DmbZ3vN0.js": {
+      "sha256": "cdadbba0ae17d089f2d461cc4d425d3186c684ec4b8555a6ed2ef6535e6edd1e",
+      "size": 28214
+    },
+    "assets/GameLoginPage-fNbStaDW.js": {
+      "sha256": "691fc0ecf1d9cec66efc488843ce19560dd223d0af931a01a26ca9632010a3a4",
+      "size": 581
+    },
+    "assets/GameLoginPanel-Drs8gwr7.js": {
+      "sha256": "2efc176f92483049bd1d714193064b0ca0daf991af8e0c1cfd029110df32ea67",
+      "size": 12384
+    },
+    "assets/GameRechargePage-C0cpqDjq.js": {
+      "sha256": "80d2024c9891afaf0c6e71b9722104dad9ee5e3411c4d9aad278fc501b107da0",
+      "size": 36127
+    },
+    "assets/GroundSkillsPage-DPZYZeI6.js": {
+      "sha256": "ce0dbd1771dc1c45fec9433bf6591cbfa311f4f87b6f3fe8f09b676fb98e6078",
+      "size": 14796
+    },
+    "assets/HarborPage-lly0TvTN.js": {
+      "sha256": "1626f5219925575bb01e19d952c9bc5d267e8d5f9d55b9e96bf3bdc1445be507",
+      "size": 74340
+    },
+    "assets/IndoorHallPage-oeOPBvrv.js": {
+      "sha256": "3f3a79f6dd87423ee1873e589c5d92f40abb0eec1761005d0a4f500c692ac002",
+      "size": 24858
+    },
+    "assets/NaturalSelectionPage-D5GC5sVV.js": {
+      "sha256": "5328d1e8715b385180112294c4bd39c18b8a1d3f9a9daf75499b2ac1fde1a944",
+      "size": 21873
+    },
+    "assets/PrivacyPolicy-BS9Hsr-A.js": {
+      "sha256": "39720fc1e60661b80374b65c6cd4c2b3c7ceb4e17681ee7cc1e44349c33cc15d",
+      "size": 3625
+    },
+    "assets/RampagePage-D2yqmzw3.js": {
+      "sha256": "9c682fb40a0d7fbc20b328813f107d861645164dc6829f1e97f6b7b684c8a799",
+      "size": 19525
+    },
+    "assets/ResetPassword-ikJTYdyN.js": {
+      "sha256": "a44824862cd9dae5681831684b30ffbb780394f0e37e6fffef7d0596724b34e9",
+      "size": 8666
+    },
+    "assets/ScoredFinish---QP3BX7.js": {
+      "sha256": "5718be99ec45d0a3f20475208d9d25894153cc720d50ecb452684125fe6e4931",
+      "size": 265620
+    },
+    "assets/ShorePage-Bm89yz38.js": {
+      "sha256": "59c363443ef806c7cdb5bc5a4c5bb50f31233e8d4c5e47a3068d2b1c3c29ab0e",
+      "size": 95435
+    },
+    "assets/SkillsParkPage-BHQdQI24.js": {
+      "sha256": "ba001b72b639f7a893ddf7d9b992d6aa8de51d8b7e64f9af593790914152e5e5",
+      "size": 17539
+    },
+    "assets/UserAgreement-CO3j4kgs.js": {
+      "sha256": "69d4570f514b7944ea6d3983258f7d38a278606428884f64b370b4c1f1793011",
+      "size": 3932
+    },
+    "assets/ValparaisoPage-ChCxGFa9.js": {
+      "sha256": "03a7928ab1b2dc062d5cc35a37d3cad2f07793de81cad09597a3d7d14056f909",
+      "size": 11377
+    },
+    "assets/WhiteRidge2Page-ziw3411i.js": {
+      "sha256": "92e6fd1aa15d0c85b221e03043314c87bd07e7b9be62a5b1a5482cbd6bc00d62",
+      "size": 111770
+    },
+    "assets/aline-NAUGAf_O.webp": {
+      "sha256": "8b032205a1d6d33701a02b1500db4eda62b72397d17eb8fdf05418b5f4cb420a",
+      "size": 13348
+    },
+    "assets/assist-C8Sz0tSj.js": {
+      "sha256": "a01dd805fbea5baa83ba2a01f3a4a3163a6dab0ac79aea48a00b48b75bfe5d6c",
+      "size": 858
+    },
+    "assets/audioBuffers.worker-Bd09osLj.js": {
+      "sha256": "e3d11fcf66f697c86b48b225b4f36aa6719e05a09c49f4b6ea24e7e35a6a5fe9",
+      "size": 3425
+    },
+    "assets/barlow-condensed-latin-600-normal-BFJEwTuo.woff": {
+      "sha256": "02e9d2ca2e9af5d8dbdfd30c4a5aa59632205901e9045140b559a44d361d8a46",
+      "size": 18892
+    },
+    "assets/barlow-condensed-latin-600-normal-DepVgxBB.woff2": {
+      "sha256": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66",
+      "size": 22308
+    },
+    "assets/barlow-condensed-latin-700-italic-B90Hg2GM.woff": {
+      "sha256": "9a2aa1261004d9488f69297c02ceeff66ef61c4b403906d70d94571579ab64dc",
+      "size": 20760
+    },
+    "assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2": {
+      "sha256": "3e91132781a58039c31d419b741d75de86107897428f95680323ff5ce279fee6",
+      "size": 23796
+    },
+    "assets/barlow-condensed-latin-800-italic-B5BpsPSY.woff": {
+      "sha256": "124cac4bf3b1339d9ac380a8b712f8ff9dd820d90f309b2ae11023a4730be200",
+      "size": 20564
+    },
+    "assets/barlow-condensed-latin-800-italic-Cnej2eWp.woff2": {
+      "sha256": "59b48100622b2dea5b10bbf9e98d02eecf20ea8ae000821877f2d470ec16ee55",
+      "size": 23780
+    },
+    "assets/barlow-condensed-latin-900-italic-BRE8F-lA.woff2": {
+      "sha256": "b58672f4b405724353d140e19cfead74fefc9004271e846d4884cd9b76f36dbf",
+      "size": 23212
+    },
+    "assets/barlow-condensed-latin-900-italic-CRRJoTIA.woff": {
+      "sha256": "08cd44c34529424d741234ceb084e2ddc83e0ce0d9d41bcbbe609fa86ca2acdd",
+      "size": 19584
+    },
+    "assets/browser-gu-3-tNw.js": {
+      "sha256": "23de4f8ccfcb79062e3ed309d7856a5219f69ffb7b4ad06fc1ab815b65a5892d",
+      "size": 302
+    },
+    "assets/city-Bgo6JAXv.webp": {
+      "sha256": "41db50c4d11a363be5ad94e6ed053b56d43f45b2deaf0b40fd1525d17f4e0d7d",
+      "size": 24674
+    },
+    "assets/dream-D1Wf1qb3.webp": {
+      "sha256": "b7b1710dc9963943593dab05591093482243605392b9ed47b6c98dd60dfca9e5",
+      "size": 18238
+    },
+    "assets/eye-B3kNep77.js": {
+      "sha256": "ae5e7fa818ccb43a7813290be72400ff1a20c5a5fab79ddf36a129d514895455",
+      "size": 420
+    },
+    "assets/gameRoutePath-DN7rpRyA.js": {
+      "sha256": "498fa0846e544f5f64f4fd4de9bba1d0308066100edc9799953286604dc21aa7",
+      "size": 29
+    },
+    "assets/graffiti-BAER2tI7.js": {
+      "sha256": "a215eb993fd266176b4e02ab50d33ce80646f8f04603c748850f07bdd94c479e",
+      "size": 26639
+    },
+    "assets/ground-B4kmHIJL.webp": {
+      "sha256": "12159c44207b7ced20f571d15d374b74407fd6bd61c08819e3dfcc504dcde08b",
+      "size": 17084
+    },
+    "assets/hall-DT4sRxbc.webp": {
+      "sha256": "d46531233838921dc95191711754537817ef3af7ccae16fea31b11020483109a",
+      "size": 19134
+    },
+    "assets/harbor-2mBR8Hat.webp": {
+      "sha256": "f61c69910b4a3d1ac49153d62aaf230d5b611569d0b9b40fee8743992d1faaee",
+      "size": 18768
+    },
+    "assets/index-B7GMYVjc.js": {
+      "sha256": "ad7c0cc3ad8083a8d55a534b96aa330e2ec5a5e1810542a1e285b2259756c068",
+      "size": 392889
+    },
+    "assets/index-C0K_oF50.css": {
+      "sha256": "f59f8439a75682d3ba6ac049c5fbe1066f3e823e8818a75e15960c9049c568b3",
+      "size": 71100
+    },
+    "assets/index-DU0Q9yXm.js": {
+      "sha256": "8c18a950255bf95f5f71c0ad6985eb88f3bf431d5cfb60c5e3f70bda007f60af",
+      "size": 8303
+    },
+    "assets/list-checks-BincUzOb.js": {
+      "sha256": "d7508029ebeef05ee89f74ad671ed91ebd30fe1fabd493b612338f408a898857",
+      "size": 447
+    },
+    "assets/liveUpdate-BnEu3GYi.js": {
+      "sha256": "d379f6e41b43204f74cdce00743a8d27a5585ab96d7186e756ee229c6ce3ba07",
+      "size": 6494
+    },
+    "assets/natural-DWQJ2KoE.webp": {
+      "sha256": "f07eae94d99e9ab72a405b6c3feaee8fb15e103d66789aba5871c53742035357",
+      "size": 10360
+    },
+    "assets/query-C4juxkkw.js": {
+      "sha256": "2d1a308917e270ca7f88578beae0a65042c2be8d4b619de546de2d37da49450b",
+      "size": 39474
+    },
+    "assets/rampage-BPFCI-1a.webp": {
+      "sha256": "654308dd5332451f5a840c139c8a16db579e27504bca8e1b34dc998f331d8d85",
+      "size": 16090
+    },
+    "assets/react-vendor-CqzC68fF.js": {
+      "sha256": "12b399d8f002e5c9ec90dd25f1436232f157c400e6d3831ae59b3eda3097b22d",
+      "size": 163169
+    },
+    "assets/replayCourses-CZr1EnKe.js": {
+      "sha256": "65b9f3c89299da28370a5596d719bcbc9498b12239eb7328a36d017d36c09e64",
+      "size": 827615
+    },
+    "assets/rider-skeleton-CH89_mWd.png": {
+      "sha256": "27df5f8409fbe1712c552aa87bafbe851ec35e94821abcee2dfdff117e6c7d71",
+      "size": 27077
+    },
+    "assets/shore-B-KD2ZFZ.webp": {
+      "sha256": "b56c10f308759fc84fe1d10130ca4d9330af50624f87ef8a8784eb2c9ab87289",
+      "size": 15100
+    },
+    "assets/shoreCollision-DLW6pNm-.js": {
+      "sha256": "b43cb434ff036b5d3f1881343c002045e7f8dda2a791e5bc8f47c769076fb28b",
+      "size": 1389
+    },
+    "assets/skills-xqyXCiwY.webp": {
+      "sha256": "7ebdb313d0cddd11ea1234c941f6cac06cadf6f13da1ad84adfe17204162efcb",
+      "size": 15390
+    },
+    "assets/snow-BCXCP9RC.webp": {
+      "sha256": "d2f87981a1eba600cee6a908f2262d41ef1ea80eac9dcce46ff8012bc27a1d73",
+      "size": 14088
+    },
+    "assets/summit-CsXBGLtL.webp": {
+      "sha256": "5d55ec3bb2f7973d73dc4c80b70d0b2e1b4752509d44d8ad0fa6a3dfac3bcdd8",
+      "size": 8684
+    },
+    "assets/supabase-B1xswvB0.js": {
+      "sha256": "76e7e4bb49a094c04722198bcfd9ec77561eec614007c7585d26994d5869a7f3",
+      "size": 109113
+    },
+    "assets/three-CaBzHKsy.js": {
+      "sha256": "a69b0c233d025d9cc3eed8efe32c64b626143063723302d31456201cdec753bd",
+      "size": 669726
+    },
+    "assets/useGameProgress-BkhWePp4.js": {
+      "sha256": "b6462c3eb43ce778468184a27980e3a687b88cd72eb6302f5faf81857027c581",
+      "size": 3648
+    },
+    "assets/valparaiso-DEnpSBrY.webp": {
+      "sha256": "f15cb6e09269346253f14ebe70c979b77ec2df5f4d31a6d06849f08eac80b0de",
+      "size": 32910
+    },
+    "assets/valparaiso-ZLS5-vN4.js": {
+      "sha256": "097aa657bf04c1a7bbe5fb5bf09c4acd0b0e943014e22ffceaa71b20df7bf6ad",
+      "size": 12900
+    },
+    "assets/web-CgIcrW95.js": {
+      "sha256": "6a1cdadfe924ef0259b36c325222df1839e063e9d78f49c168d94bcf81992a23",
+      "size": 5449
+    },
+    "assets/whiteRidge2-epOaZV9d.js": {
+      "sha256": "392117145d5a5e156f5b6c93dc9a7672754aec803a2105300d0ae231b4bdd7fb",
+      "size": 81901
+    },
+    "assets/whiteRidge2.terrain-lvy3xxg_.js": {
+      "sha256": "601e2a41f2269d3a3521003dc0fb6022dfe8c44ac8d09b30221a2294ff45b634",
+      "size": 849977
+    },
+    "audio/sfx/crowd.mp3": {
+      "sha256": "154936114175b99b1eb1d09db39f18eedebf7b21838c8cbbc35b6a145853c188",
+      "size": 130077
+    },
+    "audio/sfx/manifest.json": {
+      "sha256": "7143c48c4bc4064e3e7305894d2a4647395ab59c8e2823cdbd021ab6fe65820e",
+      "size": 27
+    },
+    "cordova.js": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    "cordova_plugins.js": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    "favicon.ico": {
+      "sha256": "29a40d56580a5366083461297773dbf146ec043d1156f432f5472cb3487f506b",
+      "size": 7645
+    },
+    "game-assets-manifest.json": {
+      "sha256": "bead9b4715a399f88e2c7fd31c70ba767f07a07483ccbf9a16333cf2d287f59b",
+      "size": 36174
+    },
+    "game-sw.js": {
+      "sha256": "f0e376e05a319709daf77bd570dec8898b2a98e042d71c3c3acd38dfe250b10b",
+      "size": 2110
+    },
+    "garage-thumbnails/bike-atherton.webp": {
+      "sha256": "3fbd52cfcdfb3bab6175e5371594447dbff83c918a5a9dedaf17c241fdae3fe7",
+      "size": 26824
+    },
+    "garage-thumbnails/bike-bmx.webp": {
+      "sha256": "90bd775aef609fe4a42ac39e2a31d8c824bf3000bfd4fb2969217399db7f2fa9",
+      "size": 16400
+    },
+    "garage-thumbnails/bike-city.webp": {
+      "sha256": "4ffd8a2bea0c0f72702ff8363a9382858d75d4bdfe930e4976cf811e964514f2",
+      "size": 25854
+    },
+    "garage-thumbnails/bike-dh.webp": {
+      "sha256": "f0620d623e8f5e461dd30c6e2da57287345aa24efb76ae8776d3b93e69cdc051",
+      "size": 29714
+    },
+    "garage-thumbnails/bike-dj.webp": {
+      "sha256": "0eaec140f4b216db5c51ab58d35098efb3e6969672a9018c1c95133b0a69ac86",
+      "size": 11006
+    },
+    "garage-thumbnails/bike-enduro.webp": {
+      "sha256": "39a1ed094b74067166860473c8bd662c6cbe5a49afed13e93e57f2c9c44f3981",
+      "size": 11794
+    },
+    "garage-thumbnails/bike-eurus.webp": {
+      "sha256": "824b51f7219f52658eb9109a5185e5490eecef532d87066ed0477c4aaf7ac307",
+      "size": 11612
+    },
+    "garage-thumbnails/bike-fat.webp": {
+      "sha256": "072b0c62ffe865c838c5d8bf00367c1c6866b23a6260ee519319c74ef52f7fc2",
+      "size": 10558
+    },
+    "garage-thumbnails/bike-hardtail.webp": {
+      "sha256": "4f547b911321dc9d83f89e6651564b4d4b63f27c0a3566f76c118da81142ae12",
+      "size": 11164
+    },
+    "garage-thumbnails/bike-kids.webp": {
+      "sha256": "7e875cb5d4acddd9d91855826adbaf2aa7e5a825b7c1091eaab8f89c2cb8ea63",
+      "size": 7262
+    },
+    "garage-thumbnails/bike-klunker.webp": {
+      "sha256": "680cdf5b4c742cfd8eee47b8cfb6ea3b6be33865badfc91d85b8ff4279d4ff13",
+      "size": 31444
+    },
+    "garage-thumbnails/bike-orbea.webp": {
+      "sha256": "6692e7a7f94caddf4a0d803d96387e1f6bfbac9e192d6ec11c8d0a1c05acebb8",
+      "size": 12300
+    },
+    "garage-thumbnails/bike-paralititan.webp": {
+      "sha256": "96a94ce79f7ddaae144d6a7940909f49ee092b70f9a03bd7c33ebafe7f393500",
+      "size": 11744
+    },
+    "garage-thumbnails/bike-raaw.webp": {
+      "sha256": "3624a5ae48ebeaec855d6e29c8b2686ce057985f7f56c84ca32e7871f1484708",
+      "size": 30128
+    },
+    "garage-thumbnails/bike-sego.webp": {
+      "sha256": "42db4f96ec9c7ff2640eda948cc8ecb831c49c8712ec8fd0a6d418b4726f8a35",
+      "size": 25846
+    },
+    "garage-thumbnails/bike-ski.webp": {
+      "sha256": "60444f2a56aee169d5d9c28e3f0fc67592c958b323be70c7da5d94ba85941420",
+      "size": 4378
+    },
+    "garage-thumbnails/bike-ski3.webp": {
+      "sha256": "2cfe480463f309fd48569fe8bc58ad670fc94f98b7657d4265c18f8f55ebe29f",
+      "size": 4098
+    },
+    "garage-thumbnails/bike-stumpjumper.webp": {
+      "sha256": "a1344f2f41d4657215db07dff2446a7af6693f7a79bce605b138e53d13f7b9b1",
+      "size": 33518
+    },
+    "garage-thumbnails/bike-superv.webp": {
+      "sha256": "89efb37a6b156ba8f304dc946e0f3430621c0461c188b22092ed9b10594ea18e",
+      "size": 29384
+    },
+    "garage-thumbnails/bike-trail.webp": {
+      "sha256": "765c4ad0abe8c7c50c5d48178fb20a6dd82aeb8e2f11a087f666302f720ec153",
+      "size": 11514
+    },
+    "garage-thumbnails/bike-trials.webp": {
+      "sha256": "d4f1145cad841820462880105ffcfd4b449df627155f24015e92381cac149179",
+      "size": 20588
+    },
+    "garage-thumbnails/bike-v10.webp": {
+      "sha256": "28b931260d70e794637cb5a755408a5d9e9d4f62324c0f738e85de1dcd44ae2f",
+      "size": 28766
+    },
+    "garage-thumbnails/bike-yeti.webp": {
+      "sha256": "74a0b61a13f2ab20e713bb62d7f5031b8018ab3d38c9d4a4d2faebf06ce2f8e1",
+      "size": 28272
+    },
+    "garage-thumbnails/bike-yt.webp": {
+      "sha256": "cf7de92548af4d8a06b9946e4eae23d2050bf266a2541887c70b23fab4c5b450",
+      "size": 28816
+    },
+    "garage-thumbnails/bike-zaskar.webp": {
+      "sha256": "4c44b3dccb820a8e1e84eae9c4b8c5f29f069a4406ea5d9fbd8b322c762d2ed5",
+      "size": 33990
+    },
+    "garage-thumbnails/bikes.json": {
+      "sha256": "6a62400d7115a265ee35f51557d961442cf1f64ef5a474ae8bb71ba5798671f4",
+      "size": 856
+    },
+    "icons/game-icon.png": {
+      "sha256": "dee68d9403b72fdaa0b0e5fa14b3cd695ae450910e87947b56df8322478cb172",
+      "size": 3879
+    },
+    "index.html": {
+      "sha256": "e29c4c6dd01b8ffbe9128933f4f6469d1100347751817a441506c57f82194b2f",
+      "size": 12583
+    },
+    "kit/dxxx-logo-with-border.svg": {
+      "sha256": "ed7174569f8ccdba813c4a0d0f4dba6d923c45fd516cd5df169ce375c4a4582c",
+      "size": 15498
+    },
+    "kit/dxxx-logo.svg": {
+      "sha256": "69a5496bf1f6741c6bd40f8adae49966951213c143bc520e9d8c1d6206b3f773",
+      "size": 10235
+    },
+    "kit/signature-logo.png": {
+      "sha256": "4679ebdcdd0aefd03bf6e4f6f97626d00d8846fc239ab844ead40d878de7f23c",
+      "size": 55050
+    },
+    "kit/xshape.svg": {
+      "sha256": "c9a06ef916f244a3702b17a0b25301d7b2ed1c97eb2df300f76f64fc77bb37e0",
+      "size": 15042
+    },
+    "manifest-game.json": {
+      "sha256": "6072cc86c909ffae87e00930f179a017d2f77170c1d5847dfc4d3ee396c8d896",
+      "size": 487
+    },
+    "models/backpack.glb": {
+      "sha256": "f22b6adb6c0b14033ec93c104ba3541b31485daa6cefeb7b1d6d72bd5477da8f",
+      "size": 14056
+    },
+    "models/bike_atherton.ac92a2a94b3c.glb": {
+      "sha256": "ac92a2a94b3c1fe240f3cb974e470c305768bed5cbe206eb8870a50d3afd7777",
+      "size": 97588
+    },
+    "models/bike_bmx.689bd3cd7954.glb": {
+      "sha256": "689bd3cd7954b040d01475f37e15186828f7db83669f201d76021341c5abff2c",
+      "size": 49360
+    },
+    "models/bike_city.7a529bf76c0c.glb": {
+      "sha256": "7a529bf76c0ca39093089cba0f998c56376a56eb66110db3cb3c411d329bfd8e",
+      "size": 52328
+    },
+    "models/bike_dh.b2e7757aa42d.glb": {
+      "sha256": "b2e7757aa42dc1ae7b1e97d1156a34fde1ec9ae25b7f9cfcb310983885acea58",
+      "size": 91928
+    },
+    "models/bike_dj.901b902c85a5.glb": {
+      "sha256": "901b902c85a58c90e1c4191641bba9d9829cbe2f7b4731a48eeb2baf6b82b9d7",
+      "size": 61816
+    },
+    "models/bike_downhill.3e2a72ae6796.glb": {
+      "sha256": "3e2a72ae6796d843d397483a35d572a78c1487d09adefba9556ab8b4b1cc9e65",
+      "size": 83884
+    },
+    "models/bike_enduro.a0e05fb7a3e9.glb": {
+      "sha256": "a0e05fb7a3e994eb644d7c067493ca547a2577c6966be50bbdeec03772e1fca2",
+      "size": 81540
+    },
+    "models/bike_eurus.fe264e6fed54.glb": {
+      "sha256": "fe264e6fed54bcfa12c5d6677cd37d2172b8f9e31c29b8ecd1d0b34d7c950b6a",
+      "size": 99928
+    },
+    "models/bike_fat.ef1c21ce4366.glb": {
+      "sha256": "ef1c21ce43662129ee709fa007be714c9c82ce0b7be738776f1a6e3da846a784",
+      "size": 83932
+    },
+    "models/bike_hardtail.edd963d8a8be.glb": {
+      "sha256": "edd963d8a8be23377d8ee0ba79e88a63cde2d372db401b5e3ebf60d47ea78643",
+      "size": 70404
+    },
+    "models/bike_kids.d459c12ee23f.glb": {
+      "sha256": "d459c12ee23f79420fd7b6a8bfae33cb7fd5de185e95a2922282603794ce41d8",
+      "size": 159408
+    },
+    "models/bike_klunker.20de37749f9c.glb": {
+      "sha256": "20de37749f9ccab41a1be019fc9042e10ea1ba2176579b4193f841f5523fc11b",
+      "size": 120272
+    },
+    "models/bike_orbea.bd0221cc64f4.glb": {
+      "sha256": "bd0221cc64f4e6e0c6b2f3151b085222ffd6c6d6e7080869a2a0255737a9dcd5",
+      "size": 117876
+    },
+    "models/bike_paralititan.f1719ce4936e.glb": {
+      "sha256": "f1719ce4936ec6fec46a27fa9736e1698f1a7d76a42167924a0c56ad6b180ec0",
+      "size": 137056
+    },
+    "models/bike_sego.48c8f44aa8a5.glb": {
+      "sha256": "48c8f44aa8a53edef598160f7cdfdfdc8f5df2a2b70cc047d51475ecb0a0453f",
+      "size": 134396
+    },
+    "models/bike_ski.bd589ab4dbff.glb": {
+      "sha256": "bd589ab4dbff963e2abcf2a3f85fb4a6c5e647a7b0ab75d9b090a612c2826dfd",
+      "size": 75124
+    },
+    "models/bike_ski3.f28c67d3bbc8.glb": {
+      "sha256": "f28c67d3bbc81224d252ac9f7b22cf1eca6c29e9681ce26f92dd78769c079ee6",
+      "size": 82776
+    },
+    "models/bike_stumpjumper.c3b6011d0c0a.glb": {
+      "sha256": "c3b6011d0c0a57cee8e4c222e767a747d3ba4de1349c94627b934a5bb4444800",
+      "size": 79648
+    },
+    "models/bike_superv.b9ae5da63bd8.glb": {
+      "sha256": "b9ae5da63bd84be49c2f96330c790270ee85f3ff05a79425cb379798b1f2877a",
+      "size": 105476
+    },
+    "models/bike_trail.6bb9163f29ed.glb": {
+      "sha256": "6bb9163f29edb79342bc6f209ee70fe7b3338ecea2869113568eb483e17ede60",
+      "size": 80984
+    },
+    "models/bike_trials.e295dbbe4ae3.glb": {
+      "sha256": "e295dbbe4ae3a3d17e86f766a94b4849ebac176ec3c2b6db2416e38f74352fae",
+      "size": 60244
+    },
+    "models/bike_v10.02e612c6d9d1.glb": {
+      "sha256": "02e612c6d9d102c89a5d916d06e109d074a13204dbcf5f0de47854afb5a60e5f",
+      "size": 91680
+    },
+    "models/bike_yeti.edc51b62825b.glb": {
+      "sha256": "edc51b62825b1f06a04d0271b660c81acc34b6e46828dcefa9de5cd4da08668c",
+      "size": 83204
+    },
+    "models/bike_yt.a6b58c78372c.glb": {
+      "sha256": "a6b58c78372cf999358659bd1013f9847bb2de45b2d2eadde514b3cc632e69ce",
+      "size": 88708
+    },
+    "models/bike_zaskar.4965567ff131.glb": {
+      "sha256": "4965567ff131abf3c30c72fc7379a7aa9fef10874b85ca717eb26b5cc71fbc0e",
+      "size": 75556
+    },
+    "models/goggles.glb": {
+      "sha256": "70453b550ecd6379bcfd3a42eccd8a1c9b0220ce94607468406cc2d6a9c476da",
+      "size": 13012
+    },
+    "models/helmet_fullface.glb": {
+      "sha256": "47e86d0acd602f60619800dd365439fe8ef1be857572f43d252afdb900104374",
+      "size": 10056
+    },
+    "models/helmet_pumpkin.glb": {
+      "sha256": "c14d8021b6c3f07aaba8631b6a07e9de182ba3433b2f48a2d48d11460eabc23d",
+      "size": 279408
+    },
+    "models/rider_skeleton.glb": {
+      "sha256": "5a2f83abfb4f0bf12908539eaccd1d40be79ddc071d9cad89f249fa96b555370",
+      "size": 160832
+    },
+    "world/dream/dream.bin": {
+      "sha256": "32492a2b40ce799d61d6ed9974bcc53aa7f5b9d398ef2ae5c5abc3b3b3a1746e",
+      "size": 813984
+    },
+    "world/logo.svg": {
+      "sha256": "e8856ef3526bb7ae24e31cca24e740b1b024593d7cd1c2fd8cfd936f7e5988f4",
+      "size": 25184
+    }
+  }
+}
