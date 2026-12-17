@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bombe weitergeben 💣 – Multiplayer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS für P2P Multiplayer ohne eigenen Server -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #d8eefc 0%, #e3f2fd 50%, #cfe8fa 100%);
+      color: #0a2463;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Prominent dunkelblaue dicke Schrift für die Bomben-Anzeige */
+    .holder-banner {
+      color: #0a2463;
+      font-weight: 900;
+      font-size: clamp(1.5rem, 4.5vw, 2.5rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      text-shadow: 0 2px 10px rgba(10, 36, 99, 0.08);
+    }
+
+    /* Sanfte Puls-Animation für die Bombe */
+    @keyframes bombPulseSlow {
+      0%, 100% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 8px 18px rgba(10, 36, 99, 0.25)); }
+      50% { transform: scale(1.1) rotate(3deg); filter: drop-shadow(0 14px 28px rgba(10, 36, 99, 0.35)); }
+    }
+
+    /* Schnellere Puls-Animation wenn es knapp wird */
+    @keyframes bombPulseFast {
+      0%, 100% { transform: scale(1) rotate(-7deg); filter: drop-shadow(0 10px 25px rgba(220, 38, 38, 0.45)); }
+      50% { transform: scale(1.22) rotate(7deg); filter: drop-shadow(0 16px 36px rgba(220, 38, 38, 0.7)); }
+    }
+
+    /* Große Explosions-Animation */
+    @keyframes explodePop {
+      0% { transform: scale(0.3); opacity: 0; }
+      35% { transform: scale(1.35) rotate(-8deg); opacity: 1; }
+      60% { transform: scale(1.08) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1.15) rotate(0deg); opacity: 1; }
+    }
+
+    /* Screen Shake bei Explosion */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, 6px); }
+      30% { transform: translate(8px, -6px); }
+      45% { transform: translate(-6px, -4px); }
+      60% { transform: translate(6px, 5px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+
+    .bomb-slow {
+      animation: bombPulseSlow 1.3s ease-in-out infinite;
+    }
+
+    .bomb-fast {
+      animation: bombPulseFast 0.38s ease-in-out infinite;
+    }
+
+    .bomb-explode {
+      animation: explodePop 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .shake-screen {
+      animation: screenShake 0.55s ease-in-out;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(10, 36, 99, 0.12);
+      box-shadow: 0 12px 32px rgba(10, 36, 99, 0.08);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0a2463 0%, #1d4ed8 100%);
+      color: #ffffff;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(10, 36, 99, 0.28);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .player-pass-btn {
+      transition: all 0.15s ease;
+    }
+    .player-pass-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(10, 36, 99, 0.18);
+      border-color: #0a2463;
+      background-color: #dbeafe;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Obere Leiste: Titel, Raum-Info, Mute-Button -->
+  <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="text-2xl sm:text-3xl select-none">💣</span>
+      <div>
+        <h1 class="text-lg sm:text-xl font-black tracking-tight text-[#0a2463] leading-none">Bombe weitergeben</h1>
+        <p class="text-xs font-semibold text-[#1e40af]/80">P2P Cross-Play · bis zu 10 Spieler</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div id="roomBadge" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 border border-[#0a2463]/15 text-xs sm:text-sm font-bold text-[#0a2463]">
+        <span>Code: <span id="headerRoomCode" class="font-black tracking-widest">-----</span></span>
+        <button id="copyCodeBtn" title="Code kopieren" class="px-2 py-0.5 rounded-full bg-[#0a2463] text-white text-xs hover:bg-[#1e3a8a] transition">
+          Kopieren
+        </button>
+      </div>
+      <button id="muteBtn" class="p-2.5 rounded-full bg-white/85 border border-[#0a2463]/15 text-[#0a2463] hover:bg-white shadow-sm transition text-lg leading-none" title="Ton an/aus">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Benachrichtigungs-Toast (statt alert) -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-md"></div>
+
+  <!-- Hauptinhalt -->
+  <main id="appRoot" class="flex-1 w-full max-w-5xl mx-auto px-4 pb-8 pt-2 flex flex-col justify-center">
+
+    <!-- ==================== 1. START / LOBBY ENTRY ==================== -->
+    <section id="viewHome" class="w-full max-w-xl mx-auto glass-card rounded-3xl p-6 sm:p-8">
+      <div class="text-center mb-6">
+        <div class="text-6xl sm:text-7xl mb-3 bomb-slow inline-block select-none">💣</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-[#0a2463]">Bereit für die Runde?</h2>
+        <p class="text-sm sm:text-base text-[#1e3a8a]/80 mt-1 font-medium">
+          Kein Server nötig – teile einfach den 5-stelligen Invite-Code mit deinen Freunden.
+        </p>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="playerNameInput" class="block text-sm font-bold text-[#0a2463] mb-1.5">Dein Spielername</label>
+          <input id="playerNameInput" type="text" maxlength="16" placeholder="z. B. Alex"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-[#0a2463]/20 bg-white text-[#0a2463] font-bold text-lg focus:outline-none focus:border-[#0a2463] transition" />
+        </div>
+
+        <button id="createRoomBtn" class="w-full btn-primary py-3.5 rounded-2xl font-extrabold text-lg shadow-md">
+          🚀 Neuen Raum erstellen (Host)
+        </button>
+
+        <div class="relative flex py-2 items-center">
+          <div class="flex-grow border-t border-[#0a2463]/15"></div>
+          <span class="flex-shrink mx-3 text-xs font-bold uppercase tracking-wider text-[#0a2463]/60">oder beitreten</span>
+          <div class="flex-grow border-t border-[#0a2463]/15"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="joinCodeInput" type="text" maxlength="5" placeholder="CODE (z. B. A7K9P)"
+            class="flex-1 px-4 py-3 rounded-2xl border-2 border-[#0a2463]/20 bg-white text-[#0a2463] font-black text-center uppercase tracking-[0.2em] text-lg focus:outline-none focus:border-[#0a2463] transition" />
+          <button id="joinRoomBtn" class="px-6 py-3 rounded-2xl bg-[#dbeafe] hover:bg-[#bfdbfe] border-2 border-[#0a2463]/25 text-[#0a2463] font-extrabold text-lg transition whitespace-nowrap">
+            Beitreten
+          </button>
+        </div>
+
+        <p id="connectionStatus" class="text-center text-sm font-semibold text-[#1e40af] min-h-[1.25rem]"></p>
+      </div>
+    </section>
+
+    <!-- ==================== 2. LOBBY (WARTERAUM) ==================== -->
+    <section id="viewLobby" class="hidden w-full max-w-2xl mx-auto glass-card rounded-3xl p-6 sm:p-8">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 border-b border-[#0a2463]/10">
+        <div class="text-center sm:text-left">
+          <p class="text-xs font-extrabold uppercase tracking-widest text-[#1e40af]">Invite-Code</p>
+          <div class="flex items-center gap-3 mt-1 justify-center sm:justify-start">
+            <span id="lobbyRoomCode" class="text-4xl sm:text-5xl font-black tracking-[0.18em] text-[#0a2463] select-all">-----</span>
+            <button id="lobbyCopyBtn" class="px-3.5 py-2 rounded-xl bg-[#0a2463] text-white text-sm font-bold hover:bg-[#1e3a8a] transition">
+              📋 Kopieren
+            </button>
+          </div>
+        </div>
+        <div class="text-center sm:text-right">
+          <span class="inline-block px-4 py-1.5 rounded-full bg-[#dbeafe] border border-[#0a2463]/15 font-black text-[#0a2463] text-sm">
+            Spieler: <span id="lobbyPlayerCount">1</span> / 10
+          </span>
+        </div>
+      </div>
+
+      <!-- Modus-Auswahl -->
+      <div class="mt-5">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-[#0a2463]/75 mb-2.5">Spielmodus</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="modeNormalBtn" data-mode="normal" class="mode-card text-left p-4 rounded-2xl border-2 border-[#0a2463] bg-[#dbeafe]/80 transition">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-lg text-[#0a2463]">⚡ Normal</span>
+              <span id="modeNormalCheck" class="text-xs font-black px-2 py-0.5 rounded-full bg-[#0a2463] text-white">Aktiv</span>
+            </div>
+            <p class="text-xs sm:text-sm text-[#1e3a8a] mt-1 font-medium">
+              Wähle einfach einen aktiven Spieler aus und gib die 💣 direkt weiter.
+            </p>
+          </button>
+
+          <button id="modeHardBtn" data-mode="hard" class="mode-card text-left p-4 rounded-2xl border-2 border-[#0a2463]/15 bg-white/70 transition">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-lg text-[#0a2463]">🧠 Hard (Quiz)</span>
+              <span id="modeHardCheck" class="hidden text-xs font-black px-2 py-0.5 rounded-full bg-[#0a2463] text-white">Aktiv</span>
+            </div>
+            <p class="text-xs sm:text-sm text-[#1e3a8a] mt-1 font-medium">
+              Beantworte zuerst eine von 100 Quiz-Fragen richtig, bevor du die 💣 weitergeben darfst!
+            </p>
+          </button>
+        </div>
+        <p id="modeHintClient" class="hidden text-xs font-semibold text-[#1e40af] mt-2 text-center">
+          Der Host wählt den Spielmodus aus und startet die Runde.
+        </p>
+      </div>
+
+      <!-- Spielerliste -->
+      <div class="mt-6">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-[#0a2463]/75 mb-2.5">Verbundene Spieler</h3>
+        <div id="lobbyPlayersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- Start / Verlassen -->
+      <div class="mt-6 flex flex-col sm:flex-row gap-3">
+        <button id="startGameBtn" class="flex-1 btn-primary py-3.5 rounded-2xl font-black text-lg shadow-md">
+          🎮 Spiel starten
+        </button>
+        <button id="leaveLobbyBtn" class="px-6 py-3.5 rounded-2xl bg-white/80 hover:bg-white border-2 border-[#0a2463]/15 text-[#0a2463] font-bold transition">
+          Verlassen
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. AKTIVES SPIEL ==================== -->
+    <section id="viewGame" class="hidden w-full max-w-3xl mx-auto flex flex-col items-center gap-4">
+
+      <!-- PROMINENTE ANZEIGE, WER DIE BOMBE HAT (immer oben/mittig, dunkelblau, dicke Schrift) -->
+      <div class="w-full glass-card rounded-3xl px-5 py-5 sm:py-6 text-center">
+        <div class="flex items-center justify-center gap-2 mb-2">
+          <span id="gameModeBadge" class="px-3 py-1 rounded-full bg-[#dbeafe] text-[#0a2463] text-xs font-black uppercase tracking-wider">
+            Modus: Normal
+          </span>
+          <span id="gameRoundBadge" class="px-3 py-1 rounded-full bg-white text-[#0a2463] border border-[#0a2463]/15 text-xs font-black uppercase tracking-wider">
+            Runde 1
+          </span>
+        </div>
+
+        <p id="bombHolderHeadline" class="holder-banner">
+          --- hat die Bombe!
+        </p>
+
+        <div class="my-4 sm:my-5 flex justify-center items-center min-h-[110px] sm:min-h-[140px]">
+          <span id="bombEmoji" class="text-8xl sm:text-9xl select-none bomb-slow inline-block">💣</span>
+        </div>
+
+        <p id="gameSubStatus" class="text-sm sm:text-base font-bold text-[#1e3a8a]">
+          Die Zeit läuft … niemand weiß genau, wann sie explodiert!
+        </p>
+      </div>
+
+      <!-- AKTIONSBEREICH: Wird nur angezeigt, wenn DU die Bombe hast -->
+      <div id="myActionCard" class="hidden w-full glass-card rounded-3xl p-5 sm:p-6 border-2 border-[#0a2463]/30">
+        <!-- HARD MODUS: Quiz-Frage -->
+        <div id="quizArea" class="hidden">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full bg-[#0a2463] text-white text-xs font-black uppercase tracking-wider">
+              Quiz-Frage zum Weitergeben
+            </span>
+            <span id="quizPenaltyBadge" class="hidden px-3 py-1 rounded-full bg-red-100 text-red-700 border border-red-300 text-xs font-black">
+              Falsch! Sperre …
+            </span>
+          </div>
+          <h3 id="quizQuestionText" class="text-lg sm:text-xl font-black text-[#0a2463] mb-4 leading-snug">
+            Frage wird geladen …
+          </h3>
+          <div id="quizOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- WEITERGEBEN: Spieler auswählen -->
+        <div id="passArea" class="hidden">
+          <h3 class="text-lg sm:text-xl font-black text-[#0a2463] mb-1 text-center">
+            Gib die 💣 schnell weiter!
+          </h3>
+          <p class="text-xs sm:text-sm font-semibold text-[#1e40af] mb-4 text-center">
+            Tippe auf einen aktiven Spieler:
+          </p>
+          <div id="passTargetsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- EXPLOSION / RUNDENENDE / GEWINNER -->
+      <div id="roundEndCard" class="hidden w-full glass-card rounded-3xl p-6 text-center border-2 border-red-400/50">
+        <h3 id="roundEndTitle" class="text-2xl sm:text-3xl font-black text-[#0a2463] mb-2">
+          BOOM! 💥
+        </h3>
+        <p id="roundEndDesc" class="text-base sm:text-lg font-bold text-[#1e3a8a] mb-5"></p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button id="nextRoundBtn" class="hidden btn-primary px-8 py-3.5 rounded-2xl font-black text-lg">
+            🔄 Nächste Runde starten
+          </button>
+          <button id="backToLobbyBtn" class="hidden px-8 py-3.5 rounded-2xl bg-[#dbeafe] hover:bg-[#bfdbfe] border-2 border-[#0a2463]/20 text-[#0a2463] font-black text-lg transition">
+            Zurück zur Lobby
+          </button>
+        </div>
+        <p id="waitingHostRoundText" class="hidden text-sm font-bold text-[#1e40af] mt-2">
+          Warte auf den Host …
+        </p>
+      </div>
+
+      <!-- ÜBERSICHT ALLER SPIELER -->
+      <div class="w-full glass-card rounded-3xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-black uppercase tracking-wider text-[#0a2463]/75">Spielerstatus</h3>
+          <span class="text-xs font-bold text-[#1e40af]">
+            Aktiv: <span id="activePlayersCount">0</span> / <span id="totalPlayersCount">0</span>
+          </span>
+        </div>
+        <div id="gamePlayersStrip" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 100 DEUTSCHE QUIZ-FRAGEN (Allgemeinwissen, Geografie, Wissenschaft,
+    //    Geschichte, Popkultur, Technik, Logik)
+    // =========================================================================
+    const QUIZ_QUESTIONS = [
+      // Allgemeinwissen & Kultur
+      { q: "Wie viele Bundesländer hat Deutschland?", a: ["14", "15", "16", "18"], c: 2 },
+      { q: "Welcher Monat hat in einem Schaltjahr 29 Tage?", a: ["Januar", "Februar", "März", "April"], c: 1 },
+      { q: "Wie viele Kontinente gibt es auf der Erde (übliche Zählweise)?", a: ["5", "6", "7", "8"], c: 2 },
+      { q: "Welche Farbe entsteht, wenn man Blau und Gelb mischt?", a: ["Lila", "Grün", "Orange", "Braun"], c: 1 },
+      { q: "Wie viele Minuten hat eine Stunde?", a: ["50", "60", "90", "100"], c: 1 },
+      { q: "Wie heißt die Hauptstadt von Frankreich?", a: ["Lyon", "Marseille", "Paris", "Nizza"], c: 2 },
+      { q: "Welches Tier wird als 'König der Tiere' bezeichnet?", a: ["Tiger", "Löwe", "Elefant", "Bär"], c: 1 },
+      { q: "Wie viele Tasten hat ein klassisches Klavier?", a: ["66", "76", "88", "96"], c: 2 },
+      { q: "Welches Symbol steht auf der Flagge von Kanada?", a: ["Eichenblatt", "Ahornblatt", "Adler", "Stern"], c: 1 },
+      { q: "Wie heißt die Währung in Japan?", a: ["Yuan", "Won", "Yen", "Ringgit"], c: 2 },
+      { q: "Welcher Tag folgt auf den Mittwoch?", a: ["Dienstag", "Donnerstag", "Freitag", "Samstag"], c: 1 },
+      { q: "Wie viele Spieler stehen beim Fußball pro Team gleichzeitig auf dem Feld?", a: ["9", "10", "11", "12"], c: 2 },
+      { q: "Was ist die Hauptzutat von Guacamole?", a: ["Tomate", "Avocado", "Gurke", "Paprika"], c: 1 },
+      { q: "Welches Land ist berühmt für Pyramiden und den Nil?", a: ["Griechenland", "Ägypten", "Indien", "Mexiko"], c: 1 },
+      { q: "Wie viele Seiten hat ein Sechseck (Hexagon)?", a: ["5", "6", "7", "8"], c: 1 },
+
+      // Geografie
+      { q: "Wie heißt der höchste Berg der Welt?", a: ["K2", "Kilimandscharo", "Mount Everest", "Zugspitze"], c: 2 },
+      { q: "Wie heißt der höchste Berg Deutschlands?", a: ["Watzmann", "Brocken", "Zugspitze", "Feldberg"], c: 2 },
+      { q: "Welcher ist der größte Ozean der Erde?", a: ["Atlantik", "Indischer Ozean", "Arktischer Ozean", "Pazifik"], c: 3 },
+      { q: "Wie heißt die Hauptstadt von Spanien?", a: ["Barcelona", "Madrid", "Sevilla", "Valencia"], c: 1 },
+      { q: "Wie heißt die Hauptstadt von Italien?", a: ["Mailand", "Venedig", "Rom", "Neapel"], c: 2 },
+      { q: "Durch welche Hauptstadt fließt die Themse?", a: ["Dublin", "London", "Amsterdam", "Oslo"], c: 1 },
+      { q: "Welches Land hat die größte Fläche der Welt?", a: ["China", "Kanada", "USA", "Russland"], c: 3 },
+      { q: "Auf welchem Kontinent liegt Brasilien?", a: ["Nordamerika", "Südamerika", "Afrika", "Asien"], c: 1 },
+      { q: "Wie heißt die Hauptstadt von Australien?", a: ["Sydney", "Melbourne", "Canberra", "Perth"], c: 2 },
+      { q: "Welcher Fluss fließt durch Köln?", a: ["Elbe", "Donau", "Rhein", "Main"], c: 2 },
+      { q: "Welches Land hat die Form eines Stiefels?", a: ["Griechenland", "Italien", "Portugal", "Kroatien"], c: 1 },
+      { q: "Wie heißt die größte Wüste der Welt (nicht-polar)?", a: ["Gobi", "Kalahari", "Sahara", "Namib"], c: 2 },
+      { q: "In welchem Land liegt die Stadt Tokio?", a: ["China", "Südkorea", "Japan", "Thailand"], c: 2 },
+      { q: "Welches Gebirge trennt Frankreich und Spanien?", a: ["Alpen", "Pyrenäen", "Anden", "Ural"], c: 1 },
+      { q: "Wie heißt die Hauptstadt von Österreich?", a: ["Salzburg", "Graz", "Wien", "Innsbruck"], c: 2 },
+
+      // Wissenschaft & Natur
+      { q: "Welches chemische Symbol hat Wasser?", a: ["CO2", "H2O", "O2", "NaCl"], c: 1 },
+      { q: "Welcher Planet wird als 'Roter Planet' bezeichnet?", a: ["Venus", "Mars", "Jupiter", "Saturn"], c: 1 },
+      { q: "Welcher ist der größte Planet in unserem Sonnensystem?", a: ["Erde", "Saturn", "Jupiter", "Neptun"], c: 2 },
+      { q: "Welches Gas atmen Menschen hauptsächlich zum Überleben ein?", a: ["Stickstoff", "Sauerstoff", "Kohlendioxid", "Helium"], c: 1 },
+      { q: "Wie viele Knochen hat ein erwachsener Mensch ungefähr?", a: ["106", "206", "306", "406"], c: 1 },
+      { q: "Welches Organ pumpt Blut durch den menschlichen Körper?", a: ["Lunge", "Leber", "Herz", "Niere"], c: 2 },
+      { q: "Bei welcher Temperatur gefriert Wasser (bei Normaldruck)?", a: ["-10 °C", "0 °C", "10 °C", "100 °C"], c: 1 },
+      { q: "Welches ist das schnellste Landtier der Welt?", a: ["Löwe", "Gepard", "Pferd", "Strauß"], c: 1 },
+      { q: "Wie viele Beine hat eine Spinne?", a: ["6", "8", "10", "12"], c: 1 },
+      { q: "Welches chemische Symbol steht für Gold?", a: ["Ag", "Go", "Au", "Gd"], c: 2 },
+      { q: "Was ist der Mittelpunkt unseres Sonnensystems?", a: ["Erde", "Mond", "Sonne", "Jupiter"], c: 2 },
+      { q: "Welches Vitamin bildet die Haut mithilfe von Sonnenlicht?", a: ["Vitamin A", "Vitamin B12", "Vitamin C", "Vitamin D"], c: 3 },
+      { q: "Wie heißt das größte Säugetier der Erde?", a: ["Elefant", "Blauwal", "Giraffe", "Nilpferd"], c: 1 },
+      { q: "Aus welchem Gas besteht die Erdatmosphäre zum größten Teil?", a: ["Sauerstoff", "Stickstoff", "Argon", "CO2"], c: 1 },
+      { q: "Wie viele Chromosomen besitzt ein gesunder Mensch in einer Körperzelle?", a: ["23", "42", "46", "48"], c: 2 },
+
+      // Geschichte
+      { q: "In welchem Jahr fiel die Berliner Mauer?", a: ["1985", "1987", "1989", "1991"], c: 2 },
+      { q: "Wer entdeckte 1492 Amerika für Europa?", a: ["Vasco da Gama", "Christoph Kolumbus", "Ferdinand Magellan", "James Cook"], c: 1 },
+      { q: "In welchem Jahr fand die erste Mondlandung statt?", a: ["1965", "1969", "1972", "1975"], c: 1 },
+      { q: "Welches Schiff sank 1912 nach einer Kollision mit einem Eisberg?", a: ["Lusitania", "Britannic", "Titanic", "Queen Mary"], c: 2 },
+      { q: "Wer entwickelte die Relativitätstheorie?", a: ["Isaac Newton", "Albert Einstein", "Nikola Tesla", "Galileo Galilei"], c: 1 },
+      { q: "Welcher deutsche Erfinder revolutionierte den Buchdruck?", a: ["Johannes Gutenberg", "Karl Benz", "Werner von Siemens", "Otto Hahn"], c: 0 },
+      { q: "In welcher Stadt wurden die antiken Olympischen Spiele abgehalten?", a: ["Rom", "Athen", "Olympia", "Sparta"], c: 2 },
+      { q: "Wann begann der Erste Weltkrieg?", a: ["1912", "1914", "1916", "1918"], c: 1 },
+      { q: "Wann endete der Zweite Weltkrieg in Europa?", a: ["1943", "1944", "1945", "1946"], c: 2 },
+      { q: "Welches berühmte Gemälde malte Leonardo da Vinci?", a: ["Sternennacht", "Mona Lisa", "Der Schrei", "Guernica"], c: 1 },
+      { q: "Wie hieß das große Reich mit der Hauptstadt Rom?", a: ["Perserreich", "Römisches Reich", "Osmanisches Reich", "Inka-Reich"], c: 1 },
+      { q: "Welches Ereignis löste die Französische Revolution 1789 aus?", a: ["Sturm auf die Bastille", "Schlacht bei Waterloo", "Krönung Napoleons", "Westfälischer Frieden"], c: 0 },
+      { q: "Wann wurde die Deutsche Einheit offiziell gefeiert?", a: ["3. Oktober 1990", "9. November 1989", "1. Mai 1990", "20. Juni 1991"], c: 0 },
+      { q: "Wer war der erste Bundeskanzler der Bundesrepublik Deutschland?", a: ["Willy Brandt", "Konrad Adenauer", "Helmut Schmidt", "Ludwig Erhard"], c: 1 },
+      { q: "Welches Bauwerk in China gilt als eines der bekanntesten der Welt?", a: ["Verbotene Stadt", "Chinesische Mauer", "Terrakotta-Armee", "Sommerpalast"], c: 1 },
+
+      // Popkultur, Musik, Film & Gaming
+      { q: "Wie heißt die Schule, die Harry Potter besucht?", a: ["Beauxbatons", "Hogwarts", "Durmstrang", "Ilvermorny"], c: 1 },
+      { q: "Welche Farbe hat das Pokémon Pikachu?", a: ["Rot", "Blau", "Gelb", "Grün"], c: 2 },
+      { q: "Wie heißt der Klempner in den Nintendo-Spielen?", a: ["Sonic", "Link", "Mario", "Crash"], c: 2 },
+      { q: "Welches Spiel besteht aus Blöcken und wurde von Mojang entwickelt?", a: ["Fortnite", "Roblox", "Minecraft", "Terraria"], c: 2 },
+      { q: "Wie heißt der Vater von Luke Skywalker in Star Wars?", a: ["Obi-Wan Kenobi", "Han Solo", "Darth Vader", "Yoda"], c: 2 },
+      { q: "Welche Band sang den Welthit 'Bohemian Rhapsody'?", a: ["The Beatles", "Queen", "ABBA", "Pink Floyd"], c: 1 },
+      { q: "Wie heißt der Hauptcharakter in 'Der Herr der Ringe', der den Ring trägt?", a: ["Gandalf", "Aragorn", "Frodo Beutlin", "Legolas"], c: 2 },
+      { q: "Welche Disney-Prinzessin hat besonders lange, magische Haare?", a: ["Arielle", "Rapunzel", "Cinderella", "Jasmin"], c: 1 },
+      { q: "Wie heißt der gelbe Schwamm in Bikini Bottom?", a: ["Patrick", "Thaddäus", "SpongeBob", "Plankton"], c: 2 },
+      { q: "Wie viele Mitglieder hat eine klassische Streichquartett-Besetzung?", a: ["3", "4", "5", "6"], c: 1 },
+      { q: "Welcher Superheld klettert Wände hoch und schießt Netze?", a: ["Batman", "Superman", "Spider-Man", "Iron Man"], c: 2 },
+      { q: "Wie heißt der große grüne Oger aus dem DreamWorks-Film?", a: ["Shrek", "Hulk", "Sulley", "Yoda"], c: 0 },
+      { q: "In welchem Land liegt Hollywood?", a: ["Kanada", "Großbritannien", "USA", "Australien"], c: 2 },
+      { q: "Wie heißt die kleine gelbe Figur aus den 'Ich – Einfach unverbesserlich'-Filmen?", a: ["Ewok", "Minion", "Smurf", "Goomba"], c: 1 },
+      { q: "Welche Konsole stammt von Sony?", a: ["Xbox", "Switch", "PlayStation", "GameCube"], c: 2 },
+
+      // Technik & Internet
+      { q: "Wofür steht die Abkürzung 'CPU' im Computer?", a: ["Central Processing Unit", "Computer Power Utility", "Core Program Unit", "Central Print Unit"], c: 0 },
+      { q: "Wofür steht 'HTML' im Webbereich?", a: ["HyperText Markup Language", "HighTech Main Link", "Home Tool Markup List", "Hyper Transfer Mode"], c: 0 },
+      { q: "Welche Dateiendung hat eine typische Webseite?", a: [".mp3", ".html", ".jpg", ".wav"], c: 1 },
+      { q: "Wie nennt man das kleinste Speicherelement in der Informatik (0 oder 1)?", a: ["Byte", "Bit", "Pixel", "Hertz"], c: 1 },
+      { q: "Wie viele Bits ergeben ein Byte?", a: ["4", "8", "16", "32"], c: 1 },
+      { q: "Welches Unternehmen entwickelte das Betriebssystem Windows?", a: ["Apple", "Google", "Microsoft", "IBM"], c: 2 },
+      { q: "Wofür steht 'WLAN'?", a: ["Wireless Local Area Network", "Web Link Access Node", "Wide Line Area Net", "Wire Less Audio Network"], c: 0 },
+      { q: "Welcher Buchstabe steht in einer Tastatur oben links (deutsche QWERTZ)?", a: ["A", "Q", "W", "Y"], c: 1 },
+      { q: "Wofür steht 'PDF'?", a: ["Portable Document Format", "Personal Data File", "Print Digital Form", "Public Drive Folder"], c: 0 },
+      { q: "Welche Taste macht normalerweise einen Buchstaben groß (gedrückt halten)?", a: ["Tab", "Shift (Umschalt)", "Strg", "Esc"], c: 1 },
+      { q: "Was misst man in Megapixeln bei einer Kamera?", a: ["Akkulaufzeit", "Bildauflösung", "Lautstärke", "Zoom-Stufe"], c: 1 },
+      { q: "Welches Gerät wandelt digitale Daten für das Internet über die Leitung um?", a: ["Scanner", "Drucker", "Router/Modem", "Beamer"], c: 2 },
+      { q: "Welches Unternehmen steckt hinter dem iPhone?", a: ["Samsung", "Apple", "Nokia", "Sony"], c: 1 },
+      { q: "Wie nennt man schädliche Software auf einem Computer?", a: ["Hardware", "Malware", "Firmware", "Shareware"], c: 1 },
+      { q: "Was bedeutet die Abkürzung 'USB'?", a: ["Universal Serial Bus", "Ultra Speed Backup", "United System Board", "User Signal Base"], c: 0 },
+
+      // Logik & Mathe
+      { q: "Was ist 7 × 8?", a: ["54", "56", "58", "64"], c: 1 },
+      { q: "Was ist 15 + 27?", a: ["41", "42", "43", "44"], c: 1 },
+      { q: "Welche Zahl kommt in der Reihe 2, 4, 8, 16, … als Nächstes?", a: ["24", "30", "32", "36"], c: 2 },
+      { q: "Wie viel ist 100 geteilt durch 4?", a: ["20", "24", "25", "30"], c: 2 },
+      { q: "Was ist die Quadratwurzel von 81?", a: ["7", "8", "9", "10"], c: 2 },
+      { q: "Wenn 3 Äpfel 6 Euro kosten, was kostet dann 1 Apfel?", a: ["1 €", "2 €", "3 €", "4 €"], c: 1 },
+      { q: "Was ist schwerer: 1 kg Federn oder 1 kg Eisen?", a: ["1 kg Federn", "1 kg Eisen", "Beide gleich schwer", "Kommt auf die Luft an"], c: 2 },
+      { q: "Welcher Monat hat mindestens 28 Tage?", a: ["Nur Februar", "Nur Schaltjahre", "Alle Monate", "Keiner"], c: 2 },
+      { q: "Du überholst im Rennen den Zweiten. Auf welchem Platz bist du jetzt?", a: ["1. Platz", "2. Platz", "3. Platz", "4. Platz"], c: 1 },
+      { q: "Was ist 12 × 12?", a: ["124", "132", "144", "156"], c: 2 }
+    ];
+
+    // =========================================================================
+    // 2. WEB-AUDIO SOUNDS (Tick & Explosion, mit Mute-Button)
+    // =========================================================================
+    const Sound = {
+      ctx: null,
+      muted: false,
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      tick(urgent = false) {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(urgent ? 980 : 620, now);
+        osc.frequency.exponentialRampToValueAtTime(urgent ? 440 : 280, now + 0.045);
+        gain.gain.setValueAtTime(urgent ? 0.14 : 0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      },
+      explode() {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Rauschen
+        const bufferSize = this.ctx.sampleRate * 0.7;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900, now);
+        filter.frequency.exponentialRampToValueAtTime(120, now + 0.65);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      },
+      pass() {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      },
+      wrong() {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(130, now + 0.18);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+    };
+
+    // =========================================================================
+    // 3. SPIELZUSTAND & PEERJS NETZWERK-LOGIK
+    // =========================================================================
+    const MAX_PLAYERS = 10;
+    const PEER_PREFIX = 'bombe-p2p-';
+
+    let peer = null;
+    let isHost = false;
+    let myId = null;
+    let myName = '';
+    let roomCode = '';
+    let hostConn = null;          // Nur für Clients
+    let clientConns = new Map();  // Nur für Host: peerId -> DataConnection
+
+    // Zentrale State-Struktur (Host ist Single Source of Truth)
+    let state = {
+      phase: 'lobby',        // 'lobby' | 'playing' | 'exploded' | 'gameover'
+      mode: 'normal',        // 'normal' | 'hard'
+      round: 0,
+      players: [],           // [{ id, name, alive, isHost }]
+      holderId: null,
+      urgent: false,         // true, wenn der versteckte Timer fast abgelaufen ist
+      lastEliminatedId: null,
+      lastEliminatedName: '',
+      winnerName: ''
+    };
+
+    // Host-interne Timer
+    let bombTimeout = null;
+    let urgentTimeout = null;
+    let tickInterval = null;
+
+    // Lokaler Quiz-Status (für den Spieler, der im Hard-Modus die Bombe hält)
+    let quizUnlocked = false;
+    let quizLocked = false;
+    let currentQuestion = null;
+    let lastHolderForMe = null;
+
+    // Hilfsfunktion: Toast-Nachricht (kein alert())
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-[#0a2463] text-white',
+        error: 'bg-red-600 text-white',
+        success: 'bg-emerald-600 text-white'
+      };
+      el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl shadow-lg font-bold text-sm text-center transition-all duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // Hilfsfunktion: Kurzen 5-stelligen Code generieren
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    // Hilfsfunktion: Text in die Zwischenablage kopieren (iframe-sicher)
+    function copyText(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Code "${text}" kopiert!`, 'success');
+      } catch (e) {
+        showToast('Konnte Code nicht kopieren.', 'error');
+      }
+      document.body.removeChild(temp);
+    }
+
+    // Host sendet aktuellen State an alle verbundenen Clients
+    function broadcastState(extraEvent = null) {
+      if (!isHost) return;
+      const payload = { type: 'state', state, event: extraEvent };
+      clientConns.forEach((conn) => {
+        if (conn && conn.open) {
+          conn.send(payload);
+        }
+      });
+      render();
+      if (extraEvent === 'explode') handleExplosionEffects();
+      if (extraEvent === 'pass') Sound.pass();
+    }
+
+    // Host: Timer für Bombe starten (versteckt, 15–45 Sekunden)
+    function startBombTimers() {
+      clearBombTimers();
+      const durationMs = (15 + Math.random() * 30) * 1000;
+      const urgentDelayMs = Math.max(4000, durationMs - 6500);
+
+      state.urgent = false;
+
+      // Lokales dezentes Ticken
+      tickInterval = setInterval(() => {
+        if (state.phase === 'playing') {
+          Sound.tick(state.urgent);
+        }
+      }, 950);
+
+      urgentTimeout = setTimeout(() => {
+        if (state.phase !== 'playing') return;
+        state.urgent = true;
+        clearInterval(tickInterval);
+        tickInterval = setInterval(() => {
+          if (state.phase === 'playing') Sound.tick(true);
+        }, 420);
+        broadcastState();
+      }, urgentDelayMs);
+
+      bombTimeout = setTimeout(() => {
+        explodeBomb();
+      }, durationMs);
+    }
+
+    function clearBombTimers() {
+      if (bombTimeout) clearTimeout(bombTimeout);
+      if (urgentTimeout) clearTimeout(urgentTimeout);
+      if (tickInterval) clearInterval(tickInterval);
+      bombTimeout = null;
+      urgentTimeout = null;
+      tickInterval = null;
+    }
+
+    function explodeBomb() {
+      if (!isHost || state.phase !== 'playing') return;
+      clearBombTimers();
+
+      const victim = state.players.find(p => p.id === state.holderId);
+      if (victim) {
+        victim.alive = false;
+        state.lastEliminatedId = victim.id;
+        state.lastEliminatedName = victim.name;
+      }
+
+      const alivePlayers = state.players.filter(p => p.alive);
+      if (alivePlayers.length <= 1) {
+        state.phase = 'gameover';
+        state.winnerName = alivePlayers.length === 1 ? alivePlayers[0].name : 'Niemand';
+      } else {
+        state.phase = 'exploded';
+      }
+      state.urgent = false;
+      broadcastState('explode');
+    }
+
+    function startNewRound(resetAll = false) {
+      if (!isHost) return;
+      if (resetAll) {
+        state.round = 1;
+        state.players.forEach(p => { p.alive = true; });
+      } else {
+        state.round += 1;
+      }
+
+      const alive = state.players.filter(p => p.alive);
+      if (alive.length < 2) {
+        showToast('Mindestens 2 Spieler werden benötigt!', 'error');
+        return;
+      }
+
+      const randomStarter = alive[Math.floor(Math.random() * alive.length)];
+      state.holderId = randomStarter.id;
+      state.phase = 'playing';
+      state.lastEliminatedId = null;
+      state.lastEliminatedName = '';
+      state.winnerName = '';
+      state.urgent = false;
+
+      startBombTimers();
+      broadcastState();
+    }
+
+    function passBombTo(targetId) {
+      if (!isHost) {
+        if (hostConn && hostConn.open) {
+          hostConn.send({ type: 'pass', targetId });
+        }
+        return;
+      }
+      if (state.phase !== 'playing') return;
+      const target = state.players.find(p => p.id === targetId && p.alive);
+      if (!target || target.id === state.holderId) return;
+      state.holderId = target.id;
+      broadcastState('pass');
+    }
+
+    // =========================================================================
+    // 4. PEER ERSTELLEN (HOST / CLIENT)
+    // =========================================================================
+    function createRoom() {
+      const nameInput = document.getElementById('playerNameInput').value.trim();
+      if (!nameInput) {
+        showToast('Bitte gib zuerst deinen Namen ein!', 'error');
+        return;
+      }
+      myName = nameInput;
+      roomCode = generateRoomCode();
+      isHost = true;
+      setConnectionStatus('Raum wird erstellt …');
+      disableEntryButtons(true);
+
+      const hostPeerId = PEER_PREFIX + roomCode;
+      peer = new Peer(hostPeerId);
+
+      peer.on('open', (id) => {
+        myId = id;
+        state = {
+          phase: 'lobby',
+          mode: 'normal',
+          round: 0,
+          players: [{ id: myId, name: myName, alive: true, isHost: true }],
+          holderId: null,
+          urgent: false,
+          lastEliminatedId: null,
+          lastEliminatedName: '',
+          winnerName: ''
+        };
+        setConnectionStatus('');
+        disableEntryButtons(false);
+        showView('lobby');
+        render();
+        showToast(`Raum ${roomCode} erstellt!`, 'success');
+      });
+
+      peer.on('connection', (conn) => {
+        conn.on('data', (data) => handleHostIncomingData(conn, data));
+        conn.on('close', () => handleClientDisconnect(conn.peer));
+        conn.on('error', () => handleClientDisconnect(conn.peer));
+      });
+
+      peer.on('error', (err) => {
+        console.error('PeerJS Host Error:', err);
+        setConnectionStatus('Fehler beim Erstellen. Bitte erneut versuchen.');
+        disableEntryButtons(false);
+        showToast('Verbindungsfehler: ' + (err.type || err.message), 'error');
+      });
+    }
+
+    function handleHostIncomingData(conn, data) {
+      if (!data || !data.type) return;
+
+      if (data.type === 'join') {
+        if (state.players.length >= MAX_PLAYERS) {
+          conn.send({ type: 'rejected', reason: 'Der Raum ist bereits voll (10/10).' });
+          setTimeout(() => conn.close(), 300);
+          return;
+        }
+        if (state.phase !== 'lobby') {
+          conn.send({ type: 'rejected', reason: 'Das Spiel läuft bereits. Bitte warte auf die nächste Runde.' });
+          setTimeout(() => conn.close(), 300);
+          return;
+        }
+        clientConns.set(conn.peer, conn);
+        const cleanName = String(data.name || 'Spieler').trim().slice(0, 16) || 'Spieler';
+        state.players.push({ id: conn.peer, name: cleanName, alive: true, isHost: false });
+        showToast(`${cleanName} ist beigetreten!`, 'info');
+        broadcastState();
+      } else if (data.type === 'pass') {
+        if (state.phase === 'playing' && conn.peer === state.holderId) {
+          passBombTo(data.targetId);
+        }
+      }
+    }
+
+    function handleClientDisconnect(peerId) {
+      if (!isHost) return;
+      clientConns.delete(peerId);
+      const leaving = state.players.find(p => p.id === peerId);
+      if (!leaving) return;
+      state.players = state.players.filter(p => p.id !== peerId);
+      showToast(`${leaving.name} hat den Raum verlassen.`, 'info');
+
+      if (state.phase === 'playing' && state.holderId === peerId) {
+        const alive = state.players.filter(p => p.alive);
+        if (alive.length <= 1) {
+          clearBombTimers();
+          state.phase = 'gameover';
+          state.winnerName = alive.length === 1 ? alive[0].name : 'Niemand';
+        } else {
+          state.holderId = alive[Math.floor(Math.random() * alive.length)].id;
+        }
+      }
+      broadcastState();
+    }
+
+    function joinRoom() {
+      const nameInput = document.getElementById('playerNameInput').value.trim();
+      const codeInput = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (!nameInput) {
+        showToast('Bitte gib zuerst deinen Namen ein!', 'error');
+        return;
+      }
+      if (codeInput.length !== 5) {
+        showToast('Bitte gib einen gültigen 5-stelligen Invite-Code ein!', 'error');
+        return;
+      }
+
+      myName = nameInput;
+      roomCode = codeInput;
+      isHost = false;
+      setConnectionStatus('Verbinde mit Raum ' + roomCode + ' …');
+      disableEntryButtons(true);
+
+      peer = new Peer();
+
+      peer.on('open', (id) => {
+        myId = id;
+        const targetHostId = PEER_PREFIX + roomCode;
+        hostConn = peer.connect(targetHostId, { reliable: true });
+
+        hostConn.on('open', () => {
+          hostConn.send({ type: 'join', name: myName });
+        });
+
+        hostConn.on('data', (data) => {
+          if (!data) return;
+          if (data.type === 'rejected') {
+            showToast(data.reason || 'Beitritt abgelehnt.', 'error');
+            leaveAll();
+            return;
+          }
+          if (data.type === 'state') {
+            const wasLobby = document.getElementById('viewHome').classList.contains('hidden') === false;
+            state = data.state;
+            if (wasLobby) {
+              setConnectionStatus('');
+              disableEntryButtons(false);
+              showView(state.phase === 'lobby' ? 'lobby' : 'game');
+            }
+            render();
+            if (data.event === 'explode') handleExplosionEffects();
+            if (data.event === 'pass') Sound.pass();
+          }
+        });
+
+        hostConn.on('close', () => {
+          showToast('Verbindung zum Host getrennt.', 'error');
+          leaveAll();
+        });
+
+        hostConn.on('error', () => {
+          showToast('Raum nicht gefunden oder nicht erreichbar.', 'error');
+          leaveAll();
+        });
+      });
+
+      peer.on('error', (err) => {
+        console.error('PeerJS Client Error:', err);
+        showToast('Konnte dem Raum nicht beitreten.', 'error');
+        setConnectionStatus('Raum nicht gefunden. Code prüfen!');
+        disableEntryButtons(false);
+      });
+    }
+
+    function leaveAll() {
+      clearBombTimers();
+      if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
+      clientConns.forEach(c => { try { c.close(); } catch (e) {} });
+      clientConns.clear();
+      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+      isHost = false;
+      roomCode = '';
+      setConnectionStatus('');
+      disableEntryButtons(false);
+      document.getElementById('roomBadge').classList.add('hidden');
+      document.getElementById('roomBadge').classList.remove('flex');
+      showView('home');
+    }
+
+    // =========================================================================
+    // 5. UI & RENDERING
+    // =========================================================================
+    function showView(view) {
+      document.getElementById('viewHome').classList.toggle('hidden', view !== 'home');
+      document.getElementById('viewLobby').classList.toggle('hidden', view !== 'lobby');
+      document.getElementById('viewGame').classList.toggle('hidden', view !== 'game');
+
+      const badge = document.getElementById('roomBadge');
+      if (view === 'home') {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+      } else {
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+        document.getElementById('headerRoomCode').textContent = roomCode;
+      }
+    }
+
+    function setConnectionStatus(text) {
+      document.getElementById('connectionStatus').textContent = text;
+    }
+
+    function disableEntryButtons(disabled) {
+      document.getElementById('createRoomBtn').disabled = disabled;
+      document.getElementById('joinRoomBtn').disabled = disabled;
+    }
+
+    function handleExplosionEffects() {
+      Sound.explode();
+      const root = document.getElementById('appRoot');
+      root.classList.remove('shake-screen');
+      void root.offsetWidth;
+      root.classList.add('shake-screen');
+    }
+
+    function pickRandomQuestion() {
+      return QUIZ_QUESTIONS[Math.floor(Math.random() * QUIZ_QUESTIONS.length)];
+    }
+
+    function renderQuizUI() {
+      if (!currentQuestion) currentQuestion = pickRandomQuestion();
+      document.getElementById('quizQuestionText').textContent = currentQuestion.q;
+      const grid = document.getElementById('quizOptionsGrid');
+      grid.innerHTML = '';
+
+      currentQuestion.a.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full text-left px-4 py-3.5 rounded-2xl border-2 border-[#0a2463]/20 bg-white hover:bg-[#dbeafe] hover:border-[#0a2463] font-bold text-[#0a2463] transition disabled:opacity-50';
+        btn.disabled = quizLocked;
+        btn.innerHTML = `<span class="inline-block w-6 font-black text-[#1e40af]">${['A', 'B', 'C', 'D'][idx]})</span> ${optText}`;
+        btn.onclick = () => {
+          if (quizLocked) return;
+          if (idx === currentQuestion.c) {
+            Sound.pass();
+            quizUnlocked = true;
+            renderActionCard();
+          } else {
+            Sound.wrong();
+            quizLocked = true;
+            const pen = document.getElementById('quizPenaltyBadge');
+            pen.classList.remove('hidden');
+            renderQuizUI();
+            setTimeout(() => {
+              quizLocked = false;
+              pen.classList.add('hidden');
+              currentQuestion = pickRandomQuestion();
+              renderQuizUI();
+            }, 2000);
+          }
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderPassTargets() {
+      const grid = document.getElementById('passTargetsGrid');
+      grid.innerHTML = '';
+      const targets = state.players.filter(p => p.alive && p.id !== myId);
+      targets.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'player-pass-btn w-full px-3 py-4 rounded-2xl border-2 border-[#0a2463]/20 bg-white font-black text-[#0a2463] text-sm sm:text-base shadow-sm';
+        btn.textContent = `💣 → ${p.name}`;
+        btn.onclick = () => passBombTo(p.id);
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderActionCard() {
+      const card = document.getElementById('myActionCard');
+      const quizArea = document.getElementById('quizArea');
+      const passArea = document.getElementById('passArea');
+
+      const iHaveBomb = state.phase === 'playing' && state.holderId === myId;
+      if (!iHaveBomb) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      card.classList.remove('hidden');
+      if (state.mode === 'hard' && !quizUnlocked) {
+        quizArea.classList.remove('hidden');
+        passArea.classList.add('hidden');
+        renderQuizUI();
+      } else {
+        quizArea.classList.add('hidden');
+        passArea.classList.remove('hidden');
+        renderPassTargets();
+      }
+    }
+
+    function render() {
+      if (state.phase === 'lobby') {
+        showView('lobby');
+        document.getElementById('lobbyRoomCode').textContent = roomCode;
+        document.getElementById('lobbyPlayerCount').textContent = state.players.length;
+
+        // Modus-Karten
+        const isNormal = state.mode === 'normal';
+        const normalBtn = document.getElementById('modeNormalBtn');
+        const hardBtn = document.getElementById('modeHardBtn');
+        normalBtn.className = `mode-card text-left p-4 rounded-2xl border-2 transition ${isNormal ? 'border-[#0a2463] bg-[#dbeafe]/90' : 'border-[#0a2463]/15 bg-white/70'}`;
+        hardBtn.className = `mode-card text-left p-4 rounded-2xl border-2 transition ${!isNormal ? 'border-[#0a2463] bg-[#dbeafe]/90' : 'border-[#0a2463]/15 bg-white/70'}`;
+        document.getElementById('modeNormalCheck').classList.toggle('hidden', !isNormal);
+        document.getElementById('modeHardCheck').classList.toggle('hidden', isNormal);
+
+        normalBtn.disabled = !isHost;
+        hardBtn.disabled = !isHost;
+        document.getElementById('modeHintClient').classList.toggle('hidden', isHost);
+
+        // Spielerliste
+        const list = document.getElementById('lobbyPlayersList');
+        list.innerHTML = '';
+        state.players.forEach(p => {
+          const el = document.createElement('div');
+          el.className = 'flex items-center justify-between px-4 py-3 rounded-2xl bg-white/90 border border-[#0a2463]/15 font-bold text-[#0a2463]';
+          el.innerHTML = `
+            <span class="truncate">${p.name} ${p.id === myId ? '<span class="text-xs text-[#1e40af]">(Du)</span>' : ''}</span>
+            ${p.isHost ? '<span class="text-xs font-black px-2 py-0.5 rounded-full bg-[#0a2463] text-white">HOST</span>' : '<span class="text-xs font-bold text-emerald-600">Bereit</span>'}
+          `;
+          list.appendChild(el);
+        });
+
+        const startBtn = document.getElementById('startGameBtn');
+        startBtn.classList.toggle('hidden', !isHost);
+        startBtn.disabled = state.players.length < 2;
+        startBtn.textContent = state.players.length < 2 ? 'Warte auf mindestens 2 Spieler …' : '🎮 Spiel starten';
+        return;
+      }
+
+      // SPIELANSICHT
+      showView('game');
+      document.getElementById('gameModeBadge').textContent = state.mode === 'hard' ? 'Modus: Hard (Quiz)' : 'Modus: Normal';
+      document.getElementById('gameRoundBadge').textContent = `Runde ${state.round}`;
+
+      const holder = state.players.find(p => p.id === state.holderId);
+      const headline = document.getElementById('bombHolderHeadline');
+      const bombEmoji = document.getElementById('bombEmoji');
+      const subStatus = document.getElementById('gameSubStatus');
+
+      // Prüfen, ob ICH die Bombe gerade neu bekommen habe
+      if (state.phase === 'playing' && state.holderId === myId && lastHolderForMe !== myId) {
+        quizUnlocked = false;
+        quizLocked = false;
+        currentQuestion = pickRandomQuestion();
+        document.getElementById('quizPenaltyBadge').classList.add('hidden');
+      }
+      lastHolderForMe = state.holderId;
+
+      if (state.phase === 'playing') {
+        headline.textContent = holder
+          ? (holder.id === myId ? 'DU hast die Bombe! 💣' : `${holder.name} hat die Bombe!`)
+          : 'Bombe aktiv!';
+        bombEmoji.textContent = '💣';
+        bombEmoji.className = `text-8xl sm:text-9xl select-none inline-block ${state.urgent ? 'bomb-fast' : 'bomb-slow'}`;
+        subStatus.textContent = state.urgent
+          ? 'Achtung! Es könnte jeden Moment knallen!!'
+          : 'Die Zeit läuft … niemand weiß genau, wann sie explodiert!';
+      } else {
+        headline.textContent = state.phase === 'gameover'
+          ? `🏆 ${state.winnerName} hat gewonnen!`
+          : `💥 BOOM! ${state.lastEliminatedName} ist raus!`;
+        bombEmoji.textContent = '💥';
+        bombEmoji.className = 'text-8xl sm:text-9xl select-none inline-block bomb-explode';
+        subStatus.textContent = state.phase === 'gameover'
+          ? 'Glückwunsch zum Sieg!'
+          : 'Bereit für die nächste Runde?';
+      }
+
+      renderActionCard();
+
+      // Rundenende-Karte
+      const roundEndCard = document.getElementById('roundEndCard');
+      const isEnded = state.phase === 'exploded' || state.phase === 'gameover';
+      roundEndCard.classList.toggle('hidden', !isEnded);
+      if (isEnded) {
+        document.getElementById('roundEndTitle').textContent = state.phase === 'gameover'
+          ? `🏆 Gewinner: ${state.winnerName}`
+          : `💥 Explosion!`;
+        document.getElementById('roundEndDesc').textContent = state.phase === 'gameover'
+          ? 'Alle anderen Bomben sind hochgegangen!'
+          : `${state.lastEliminatedName} hatte die Bombe in der Hand und scheidet aus.`;
+
+        document.getElementById('nextRoundBtn').classList.toggle('hidden', !(isHost && state.phase === 'exploded'));
+        document.getElementById('backToLobbyBtn').classList.toggle('hidden', !(isHost && state.phase === 'gameover'));
+        document.getElementById('waitingHostRoundText').classList.toggle('hidden', isHost);
+      }
+
+      // Spielerstatus-Leiste
+      const aliveCount = state.players.filter(p => p.alive).length;
+      document.getElementById('activePlayersCount').textContent = aliveCount;
+      document.getElementById('totalPlayersCount').textContent = state.players.length;
+
+      const strip = document.getElementById('gamePlayersStrip');
+      strip.innerHTML = '';
+      state.players.forEach(p => {
+        const hasBomb = state.phase === 'playing' && state.holderId === p.id;
+        const card = document.createElement('div');
+        card.className = `px-3 py-2.5 rounded-2xl border-2 text-center font-bold text-xs sm:text-sm truncate transition ${
+          !p.alive
+            ? 'bg-slate-200/70 border-slate-300 text-slate-500 line-through opacity-70'
+            : hasBomb
+              ? 'bg-[#0a2463] border-[#0a2463] text-white shadow-md scale-[1.03]'
+              : 'bg-white/90 border-[#0a2463]/15 text-[#0a2463]'
+        }`;
+        card.textContent = `${hasBomb ? '💣 ' : (!p.alive ? '💥 ' : '')}${p.name}`;
+        strip.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 6. EVENT LISTENER
+    // =========================================================================
+    document.getElementById('createRoomBtn').addEventListener('click', createRoom);
+    document.getElementById('joinRoomBtn').addEventListener('click', joinRoom);
+    document.getElementById('joinCodeInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    });
+    document.getElementById('copyCodeBtn').addEventListener('click', () => copyText(roomCode));
+    document.getElementById('lobbyCopyBtn').addEventListener('click', () => copyText(roomCode));
+    document.getElementById('leaveLobbyBtn').addEventListener('click', leaveAll);
+
+    document.getElementById('modeNormalBtn').addEventListener('click', () => {
+      if (!isHost) return;
+      state.mode = 'normal';
+      broadcastState();
+    });
+    document.getElementById('modeHardBtn').addEventListener('click', () => {
+      if (!isHost) return;
+      state.mode = 'hard';
+      broadcastState();
+    });
+
+    document.getElementById('startGameBtn').addEventListener('click', () => startNewRound(true));
+    document.getElementById('nextRoundBtn').addEventListener('click', () => startNewRound(false));
+    document.getElementById('backToLobbyBtn').addEventListener('click', () => {
+      if (!isHost) return;
+      clearBombTimers();
+      state.phase = 'lobby';
+      state.players.forEach(p => { p.alive = true; });
+      state.holderId = null;
+      broadcastState();
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', (e) => {
+      Sound.muted = !Sound.muted;
+      e.currentTarget.textContent = Sound.muted ? '🔇' : '🔊';
+    });
+
+    window.addEventListener('beforeunload', () => {
+      clearBombTimers();
+      if (peer) { try { peer.destroy(); } catch (e) {} }
+    });
+  </script>
+</body>
+</html>
