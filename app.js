@@ -32,10 +32,21 @@ function renderGames(list) {
   for (const game of list) {
     const title = game.title || formatTitle(game.name || game.path);
     const url = game.url || game.path;
+    const thumbSrc = game.thumbnail || game.thumb || game.image || null;
 
     const card = document.createElement('a');
     card.className = 'game-card';
     card.href = url;
+
+    if (thumbSrc) {
+      const img = document.createElement('img');
+      img.className = 'game-thumb';
+      img.src = thumbSrc;
+      img.alt = title;
+      img.loading = 'lazy';
+      img.onerror = () => img.remove();
+      card.appendChild(img);
+    }
 
     const nameSpan = document.createElement('span');
     nameSpan.className = 'game-title';
