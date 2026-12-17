@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nicht verschütten! – 3D Wasserspiel</title>
+    <!-- Tailwind CSS für modernes, responsives UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #16110d;
+            touch-action: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+        /* Glasmorphismus-Buttons für iPad & Desktop */
+        .btn-pour {
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+            transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+        }
+        .btn-pour:active, .btn-pour.pouring {
+            transform: scale(0.96);
+            background: rgba(255, 255, 255, 0.38);
+            box-shadow: 0 4px 18px rgba(56, 189, 248, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.85);
+        }
+        .btn-next {
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-panel {
+            background: rgba(22, 17, 13, 0.52);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        @keyframes pulse-soft {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
+            50% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+        }
+        .ready-pulse {
+            animation: pulse-soft 2s infinite;
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- 3D Szene Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Start-Overlay (entsperrt Web Audio API und startet sauber) -->
+    <div id="start-overlay" class="fixed inset-0 z-40 flex items-center justify-center bg-black/45 backdrop-blur-sm p-5 transition-opacity duration-300">
+        <div class="glass-panel rounded-3xl p-8 sm:p-10 max-w-sm w-full text-center shadow-2xl border border-white/20">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-sky-400/20 border border-sky-300/40 flex items-center justify-center text-3xl shadow-inner">
+                💧
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-2">Nicht verschütten!</h1>
+            <p class="text-white/75 text-sm sm:text-base mb-7">
+                2-Spieler Pass &amp; Play. Gießt abwechselnd Wasser ein – aber lasst die Oberflächenspannung nicht platzen!
+            </p>
+            <button id="btn-start" class="w-full py-4 px-8 rounded-2xl bg-gradient-to-r from-sky-400 to-cyan-300 hover:from-sky-300 hover:to-cyan-200 text-slate-950 font-extrabold text-lg tracking-wide shadow-lg shadow-sky-500/30 active:scale-95 transition cursor-pointer">
+                START
+            </button>
+        </div>
+    </div>
+
+    <!-- Minimalistisches HUD Overlay -->
+    <div class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
+        
+        <!-- Oberer Bereich: Spieleranzeige, Füllstand, Sound -->
+        <div class="flex items-start justify-between gap-3 w-full max-w-4xl mx-auto">
+            
+            <!-- Aktiver Spieler -->
+            <div id="player-badge" class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-lg transition-all duration-300">
+                <div id="player-dot" class="w-3.5 h-3.5 rounded-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-colors duration-300"></div>
+                <div>
+                    <div class="text-[10px] uppercase tracking-widest text-white/60 font-semibold leading-none mb-0.5">Am Zug</div>
+                    <div id="player-name" class="text-base sm:text-lg font-bold leading-none text-white">Spieler 1</div>
+                </div>
+            </div>
+
+            <!-- Füllstandsanzeige (Mitte) -->
+            <div class="glass-panel rounded-2xl px-4 py-2.5 flex-1 max-w-[220px] sm:max-w-[275px] shadow-lg">
+                <div class="flex justify-between items-baseline text-xs mb-1.5 gap-2">
+                    <span id="fill-label" class="text-white/65 font-medium">Füllstand</span>
+                    <span id="fill-percent" class="font-bold text-white tabular-nums">14%</span>
+                </div>
+                <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden relative">
+                    <div id="fill-bar" class="h-full w-0 bg-gradient-to-r from-sky-400 via-cyan-300 to-sky-200 rounded-full transition-all duration-75"></div>
+                    <!-- Separater Spannungs-Balken ab 100% -->
+                    <div id="tension-bar" class="absolute inset-y-0 left-0 w-0 bg-gradient-to-r from-cyan-300 via-amber-400 to-rose-500 rounded-full transition-all duration-75 opacity-0"></div>
+                </div>
+                <div id="tension-hint" class="hidden text-[10px] font-semibold tracking-wide text-cyan-300 mt-1 flex justify-between">
+                    <span>Oberflächenspannung</span>
+                    <span id="tension-value" class="tabular-nums">+0% / 18%</span>
+                </div>
+            </div>
+
+            <!-- Sound Toggle (oben rechts) -->
+            <button id="sound-toggle" class="pointer-events-auto glass-panel rounded-2xl w-11 h-11 flex items-center justify-center text-white/85 hover:text-white hover:bg-white/15 active:scale-95 transition shadow-lg cursor-pointer" title="Ton an/aus" aria-label="Ton umschalten">
+                <!-- Lautsprecher AN Icon -->
+                <svg id="icon-sound-on" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+                </svg>
+                <!-- Lautsprecher AUS Icon -->
+                <svg id="icon-sound-off" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Unterer Bereich: Große Touch-Steuerung (leicht erhöht für iPad/Mobile) -->
+        <div class="w-full max-w-md mx-auto pb-5 sm:pb-7 flex flex-col gap-3">
+            <!-- Mindestmengen-Fortschritt für aktuellen Zug -->
+            <div class="glass-panel rounded-2xl px-4 py-2 flex items-center gap-3">
+                <span class="text-[11px] font-medium text-white/70 whitespace-nowrap">Zug-Minimum</span>
+                <div class="flex-1 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                    <div id="min-turn-bar" class="h-full w-0 bg-gradient-to-r from-sky-400 to-emerald-300 rounded-full transition-all duration-75"></div>
+                </div>
+                <span id="min-turn-check" class="text-emerald-400 font-bold text-sm opacity-0 transition-opacity duration-200">✓</span>
+            </div>
+
+            <!-- Buttons: Gießen & Weiter -->
+            <div class="flex items-stretch gap-3">
+                <button id="btn-pour" class="pointer-events-auto btn-pour flex-1 h-16 sm:h-[68px] rounded-3xl font-extrabold text-lg sm:text-xl tracking-wide text-white flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Gießen</span>
+                </button>
+                <button id="btn-next" disabled class="pointer-events-auto btn-next h-16 sm:h-[68px] px-7 sm:px-8 rounded-3xl font-bold text-base sm:text-lg border border-white/15 bg-white/10 text-white/40 cursor-not-allowed flex items-center justify-center gap-1.5">
+                    <span>Weiter</span>
+                </button>
+            </div>
+
+            <div class="text-center text-[11px] text-white/50 font-medium">
+                Ziehen zum Drehen · Halten oder Leertaste zum Gießen
+            </div>
+        </div>
+    </div>
+
+    <!-- Ergebnis-Overlay (nur bei Überlauf sichtbar) -->
+    <div id="gameover-overlay" class="fixed inset-0 z-30 hidden items-center justify-center bg-black/55 backdrop-blur-sm p-5">
+        <div class="glass-panel rounded-3xl p-7 sm:p-8 max-w-sm w-full text-center shadow-2xl border border-white/20 transform transition-all">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-3xl">
+                💧
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">Übergeschwappt!</h2>
+            <p id="gameover-text" class="text-white/80 text-base mb-6">
+                Spieler 1 hat verschüttet! Spieler 2 gewinnt!
+            </p>
+            <button id="btn-restart" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 font-extrabold text-base shadow-lg shadow-sky-500/30 active:scale-95 transition cursor-pointer">
+                Nochmal spielen
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // --- SPIELZUSTAND & KONSTANTEN ---
+            const MAX_CAPACITY = 1.0;          // 1.0 = Glas exakt randvoll (100%)
+            const OVERFLOW_LIMIT = 1.18;       // +18% Oberflächenspannung (Meniskus-Kuppel)
+            const MIN_TURN_AMOUNT = 0.045;     // Mindestmenge pro Zug (~4.5% des Glases)
+            const MIN_TURN_TENSION = 0.015;    // Ab 100% reicht eine kleinere Menge in der Spannungsschicht
+            const POUR_RATE = 0.21;            // Füllgeschwindigkeit pro Sekunde
+            const POUR_RATE_TENSION = 0.095;   // Etwas langsameres, nervenaufreibendes Gießen über 100%
+
+            let state = {
+                started: false,
+                currentPlayer: 1,              // 1 oder 2
+                fillLevel: 0.14,               // Startet leicht gefüllt für sofortige Optik
+                turnAdded: 0,                  // In diesem Zug eingefüllte Menge
+                isPouring: false,
+                isGameOver: false,
+                soundEnabled: true,
+                pourTilt: 0,                   // Animation Karaffen-Neigung (0..1)
+                spillProgress: 0,              // Überlauf-Animation (0..1)
+                puddleScale: 0,                // Pfützengröße auf dem Tisch
+                waveIntensity: 0.15            // Aktuelle Wellenbewegung
+            };
+
+            // DOM-Referenzen
+            const container = document.getElementById('canvas-container');
+            const startOverlay = document.getElementById('start-overlay');
+            const btnStart = document.getElementById('btn-start');
+            const playerBadge = document.getElementById('player-badge');
+            const playerDot = document.getElementById('player-dot');
+            const playerName = document.getElementById('player-name');
+            const fillLabel = document.getElementById('fill-label');
+            const fillPercent = document.getElementById('fill-percent');
+            const fillBar = document.getElementById('fill-bar');
+            const tensionBar = document.getElementById('tension-bar');
+            const tensionHint = document.getElementById('tension-hint');
+            const tensionValue = document.getElementById('tension-value');
+            const minTurnBar = document.getElementById('min-turn-bar');
+            const minTurnCheck = document.getElementById('min-turn-check');
+            const btnPour = document.getElementById('btn-pour');
+            const btnNext = document.getElementById('btn-next');
+            const soundToggle = document.getElementById('sound-toggle');
+            const iconSoundOn = document.getElementById('icon-sound-on');
+            const iconSoundOff = document.getElementById('icon-sound-off');
+            const gameoverOverlay = document.getElementById('gameover-overlay');
+            const gameoverText = document.getElementById('gameover-text');
+            const btnRestart = document.getElementById('btn-restart');
+
+            // --- WEB AUDIO API (Prozedurale Sounds) ---
+            let audioCtx = null;
+            let pourNoiseSource = null;
+            let pourFilter = null;
+            let pourGain = null;
+
+            function initAudio() {
+                if (audioCtx) {
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    return;
+                }
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                audioCtx = new AudioContext();
+
+                // Rauschen für kontinuierliches Plätschern beim Gießen
+                const bufferSize = audioCtx.sampleRate * 2;
+                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                pourNoiseSource = audioCtx.createBufferSource();
+                pourNoiseSource.buffer = noiseBuffer;
+                pourNoiseSource.loop = true;
+
+                pourFilter = audioCtx.createBiquadFilter();
+                pourFilter.type = 'bandpass';
+                pourFilter.frequency.value = 600;
+                pourFilter.Q.value = 1.6;
+
+                pourGain = audioCtx.createGain();
+                pourGain.gain.value = 0;
+
+                pourNoiseSource.connect(pourFilter);
+                pourFilter.connect(pourGain);
+                pourGain.connect(audioCtx.destination);
+                pourNoiseSource.start();
+            }
+
+            function updatePourSound(active, fillRatio) {
+                if (!audioCtx || !pourGain) return;
+                if (audioCtx.state === 'suspended' && active) audioCtx.resume();
+                const now = audioCtx.currentTime;
+                if (active && state.soundEnabled && !state.isGameOver && state.started) {
+                    // Höhere Tonlage, je voller das Glas ist
+                    const targetFreq = 450 + Math.min(fillRatio, 1.15) * 950;
+                    pourFilter.frequency.setTargetAtTime(targetFreq, now, 0.08);
+                    pourGain.gain.setTargetAtTime(0.11, now, 0.05);
+                } else {
+                    pourGain.gain.setTargetAtTime(0, now, 0.06);
+                }
+            }
+
+            function playClickSound() {
+                if (!state.soundEnabled) return;
+                initAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.06);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            }
+
+            function playSplashSound() {
+                if (!state.soundEnabled) return;
+                initAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+                const bufferSize = Math.floor(audioCtx.sampleRate * 0.65);
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.18));
+                }
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1400, now);
+                filter.frequency.exponentialRampToValueAtTime(220, now + 0.6);
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.38, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+                source.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                source.start(now);
+            }
+
+            // --- THREE.JS SZENE AUFBAUEN ---
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color('#1a1410');
+            scene.fog = new THREE.FogExp2('#1a1410', 0.048);
+
+            const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+
+            // --- PROZEDURALE STUDIO-ENVIRONMENT-MAP (PMREM) FÜR ECHTE GLAS-REFLEKTIONEN ---
+            function createStudioEnvMap(rendererInstance) {
+                const pmrem = new THREE.PMREMGenerator(rendererInstance);
+                pmrem.compileEquirectangularShader();
+
+                const envScene = new THREE.Scene();
+                envScene.background = new THREE.Color('#1c1714');
+
+                const addSoftbox = (w, h, color, intensity, pos, rot) => {
+                    const mat = new THREE.MeshBasicMaterial({
+                        color: new THREE.Color(color).multiplyScalar(intensity),
+                        side: THREE.DoubleSide
+                    });
+                    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+                    mesh.position.set(pos[0], pos[1], pos[2]);
+                    if (rot) mesh.rotation.set(rot[0], rot[1], rot[2]);
+                    envScene.add(mesh);
+                };
+
+                // Haupt-Softbox links vorne (warmweiß)
+                addSoftbox(4.5, 9.0, '#fff7ed', 3.4, [-6, 4.5, 6], [0, Math.PI / 4, 0]);
+                // Schmaler Lichtstreifen rechts vorne (kühlweiß für vertikalen Glas-Reflex)
+                addSoftbox(2.0, 10.0, '#e0f2fe', 4.0, [7, 4, 5], [0, -Math.PI / 3, 0]);
+                // Decken-Panel
+                addSoftbox(8.0, 8.0, '#ffffff', 2.2, [0, 10, 0], [Math.PI / 2, 0, 0]);
+                // Rim-Light hinten links (cyan-weiß für klare Glaskante)
+                addSoftbox(5.0, 8.0, '#bae6fd', 2.8, [-6, 3.5, -7], [0, Math.PI * 0.75, 0]);
+                // Warmes Akzentlicht hinten rechts
+                addSoftbox(3.5, 6.0, '#fde68a', 2.0, [6, 3, -6], [0, -Math.PI * 0.75, 0]);
+
+                const envRT = pmrem.fromScene(envScene, 0.035);
+                pmrem.dispose();
+                return envRT.texture;
+            }
+            scene.environment = createStudioEnvMap(renderer);
+
+            // Warmes, modernes Studio-Licht
+            const hemiLight = new THREE.HemisphereLight('#fff6ea', '#2a1f18', 0.85);
+            scene.add(hemiLight);
+
+            const keyLight = new THREE.DirectionalLight('#fff2dd', 1.65);
+            keyLight.position.set(5, 9, 6);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            keyLight.shadow.camera.near = 1;
+            keyLight.shadow.camera.far = 25;
+            keyLight.shadow.camera.left = -5;
+            keyLight.shadow.camera.right = 5;
+            keyLight.shadow.camera.top = 5;
+            keyLight.shadow.camera.bottom = -5;
+            keyLight.shadow.bias = -0.0005;
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight('#b6e0fe', 1.0);
+            rimLight.position.set(-6, 5, -5);
+            scene.add(rimLight);
+
+            const fillLight = new THREE.PointLight('#ffd6a5', 0.9, 15);
+            fillLight.position.set(-2, 3.5, 3);
+            scene.add(fillLight);
+
+            // --- WALNUSS-HOLZTISCH (Prozedurale Textur) ---
+            function createWalnutTexture() {
+                const c = document.createElement('canvas');
+                c.width = 512;
+                c.height = 512;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#3b261a';
+                ctx.fillRect(0, 0, 512, 512);
+                for (let i = 0; i < 180; i++) {
+                    const y = Math.random() * 512;
+                    ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(28,16,10,0.28)' : 'rgba(92,62,42,0.22)';
+                    ctx.lineWidth = Math.random() * 4 + 1;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 14, 340, y + (Math.random() - 0.5) * 14, 512, y);
+                    ctx.stroke();
+                }
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(3, 3);
+                return tex;
+            }
+
+            const tableMat = new THREE.MeshStandardMaterial({
+                map: createWalnutTexture(),
+                roughness: 0.42,
+                metalness: 0.08
+            });
+            const tableMesh = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 0.5, 64), tableMat);
+            tableMesh.position.y = -0.25;
+            tableMesh.receiveShadow = true;
+            scene.add(tableMesh);
+
+            // --- TRINKGLAS ---
+            const GLASS_HEIGHT = 2.65;
+            const GLASS_RADIUS_TOP = 0.92;
+            const GLASS_RADIUS_BOTTOM = 0.72;
+            const GLASS_THICKNESS = 0.055;
+            const WATER_BASE_Y = 0.14;
+            const WATER_MAX_HEIGHT = GLASS_HEIGHT - WATER_BASE_Y - 0.04;
+
+            const glassMaterial = new THREE.MeshPhysicalMaterial({
+                color: 0xf4fbff,
+                transparent: true,
+                opacity: 0.32,
+                transmission: 0.92,
+                ior: 1.5,
+                thickness: 0.4,
+                roughness: 0.04,
+                metalness: 0.0,
+                reflectivity: 1.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.03,
+                envMapIntensity: 1.8,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+
+            const glassOuter = new THREE.Mesh(
+                new THREE.CylinderGeometry(GLASS_RADIUS_TOP, GLASS_RADIUS_BOTTOM, GLASS_HEIGHT, 64, 1, true),
+                glassMaterial
+            );
+            glassOuter.position.y = GLASS_HEIGHT / 2;
+            glassOuter.castShadow = true;
+            scene.add(glassOuter);
+
+            const glassBaseMat = new THREE.MeshPhysicalMaterial({
+                color: 0xdff5ff,
+                transparent: true,
+                opacity: 0.52,
+                transmission: 0.6,
+                ior: 1.5,
+                thickness: 0.5,
+                roughness: 0.05,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.03,
+                envMapIntensity: 1.6
+            });
+            const glassBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(GLASS_RADIUS_BOTTOM, GLASS_RADIUS_BOTTOM * 0.98, 0.16, 64),
+                glassBaseMat
+            );
+            glassBase.position.y = 0.08;
+            glassBase.receiveShadow = true;
+            scene.add(glassBase);
+
+            const rimMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.72,
+                roughness: 0.03,
+                metalness: 0.15,
+                reflectivity: 1.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.02,
+                envMapIntensity: 2.2
+            });
+            const glassRim = new THREE.Mesh(
+                new THREE.TorusGeometry(GLASS_RADIUS_TOP - 0.015, 0.026, 20, 72),
+                rimMat
+            );
+            glassRim.rotation.x = Math.PI / 2;
+            glassRim.position.y = GLASS_HEIGHT;
+            scene.add(glassRim);
+
+            // --- DYNAMISCHES 3D-WASSER ---
+            const waterMaterial = new THREE.MeshPhysicalMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.76,
+                transmission: 0.72,
+                ior: 1.333,
+                thickness: 0.8,
+                roughness: 0.03,
+                metalness: 0.02,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.03,
+                envMapIntensity: 1.5
+            });
+
+            const waterBodyGeo = new THREE.CylinderGeometry(1, 1, 1, 48, 1, false);
+            waterBodyGeo.translate(0, 0.5, 0);
+            const waterBody = new THREE.Mesh(waterBodyGeo, waterMaterial);
+            waterBody.position.y = WATER_BASE_Y;
+            scene.add(waterBody);
+
+            // Animierte Wasseroberfläche (mit Vertex-Wellen & ausgeprägter Meniskus-Kuppel)
+            const waterSurfaceGeo = new THREE.PlaneGeometry(2, 2, 32, 32);
+            waterSurfaceGeo.rotateX(-Math.PI / 2);
+            const waterSurface = new THREE.Mesh(waterSurfaceGeo, new THREE.MeshPhysicalMaterial({
+                color: 0x7dd3fc,
+                transparent: true,
+                opacity: 0.86,
+                transmission: 0.78,
+                ior: 1.333,
+                roughness: 0.02,
+                metalness: 0.05,
+                reflectivity: 1.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.02,
+                envMapIntensity: 1.65,
+                side: THREE.DoubleSide
+            }));
+            scene.add(waterSurface);
+
+            // --- WASSERKARAFFE / FLASCHE ---
+            const carafePivot = new THREE.Group();
+            carafePivot.position.set(2.45, 3.65, 0);
+            scene.add(carafePivot);
+
+            const carafeGroup = new THREE.Group();
+            carafePivot.add(carafeGroup);
+
+            const carafePoints = [
+                new THREE.Vector2(0.0, -0.9),
+                new THREE.Vector2(0.55, -0.9),
+                new THREE.Vector2(0.62, -0.3),
+                new THREE.Vector2(0.32, 0.55),
+                new THREE.Vector2(0.24, 1.05),
+                new THREE.Vector2(0.30, 1.25)
+            ];
+            const carafeGeo = new THREE.LatheGeometry(carafePoints, 32);
+            const carafeMesh = new THREE.Mesh(carafeGeo, new THREE.MeshPhysicalMaterial({
+                color: 0xe0f2fe,
+                transparent: true,
+                opacity: 0.42,
+                roughness: 0.05,
+                clearcoat: 1.0,
+                side: THREE.DoubleSide
+            }));
+            carafeMesh.castShadow = true;
+            carafeGroup.add(carafeMesh);
+
+            const carafeWater = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.46, 0.52, 0.9, 24),
+                waterMaterial
+            );
+            carafeWater.position.y = -0.38;
+            carafeGroup.add(carafeWater);
+
+            carafeGroup.position.set(0.35, -0.2, 0);
+
+            // --- WASSERSTRAHL ---
+            const streamMat = new THREE.MeshPhysicalMaterial({
+                color: 0x93e5ff,
+                transparent: true,
+                opacity: 0.85,
+                roughness: 0.04,
+                clearcoat: 1.0
+            });
+            const streamGeo = new THREE.CylinderGeometry(0.042, 0.028, 1, 16);
+            streamGeo.translate(0, -0.5, 0);
+            const waterStream = new THREE.Mesh(streamGeo, streamMat);
+            waterStream.visible = false;
+            scene.add(waterStream);
+
+            // --- SPRITZ-PARTIKEL ---
+            const splashCount = 32;
+            const splashParticles = [];
+            const splashGeo = new THREE.SphereGeometry(0.032, 8, 8);
+            const splashMat = new THREE.MeshPhysicalMaterial({
+                color: 0xbae6fd,
+                transparent: true,
+                opacity: 0.85,
+                roughness: 0.05
+            });
+            for (let i = 0; i < splashCount; i++) {
+                const p = new THREE.Mesh(splashGeo, splashMat);
+                p.visible = false;
+                scene.add(p);
+                splashParticles.push({
+                    mesh: p,
+                    vel: new THREE.Vector3(),
+                    life: 0
+                });
+            }
+
+            // --- ÜBERLAUF: WASSERLÄUFER AM GLAS & PFÜTZE AUF DEM TISCH ---
+            const dripMat = new THREE.MeshPhysicalMaterial({
+                color: 0x7dd3fc,
+                transparent: true,
+                opacity: 0.78,
+                roughness: 0.04,
+                clearcoat: 1.0
+            });
+            const dripGroup = new THREE.Group();
+            dripGroup.visible = false;
+            scene.add(dripGroup);
+
+            const dripAngles = [0.2, 1.3, 2.5, 3.8, 5.1];
+            const dripMeshes = dripAngles.map((angle, idx) => {
+                const geo = new THREE.CylinderGeometry(0.045, 0.025, 1, 10);
+                geo.translate(0, -0.5, 0);
+                const m = new THREE.Mesh(geo, dripMat);
+                const r = GLASS_RADIUS_TOP + 0.015;
+                m.position.set(Math.cos(angle) * r, GLASS_HEIGHT - 0.02, Math.sin(angle) * r);
+                m.rotation.z = Math.cos(angle) * -0.075;
+                m.rotation.x = Math.sin(angle) * 0.075;
+                m.userData = { speed: 0.9 + (idx % 3) * 0.25 };
+                dripGroup.add(m);
+                return m;
+            });
+
+            const puddleGeo = new THREE.CircleGeometry(1, 48);
+            puddleGeo.rotateX(-Math.PI / 2);
+            const puddleMesh = new THREE.Mesh(puddleGeo, new THREE.MeshPhysicalMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.58,
+                roughness: 0.03,
+                metalness: 0.15,
+                clearcoat: 1.0
+            }));
+            puddleMesh.position.y = 0.008;
+            puddleMesh.scale.set(0.001, 1, 0.001);
+            puddleMesh.visible = false;
+            scene.add(puddleMesh);
+
+            // --- EINFACHE ORBIT-KAMERA (Touch & Maus) ---
+            let camTheta = 0.25;
+            let camPhi = 1.15;
+            let camRadius = 6.6;
+            let isDragging = false;
+            let lastX = 0, lastY = 0;
+
+            function updateCameraPosition() {
+                camPhi = Math.max(0.45, Math.min(1.48, camPhi));
+                const targetY = 1.25;
+                camera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+                camera.position.y = targetY + camRadius * Math.cos(camPhi);
+                camera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+                camera.lookAt(0, targetY, 0);
+            }
+            updateCameraPosition();
+
+            container.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                container.setPointerCapture(e.pointerId);
+            });
+            container.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                camTheta -= dx * 0.007;
+                camPhi -= dy * 0.006;
+                updateCameraPosition();
+            });
+            container.addEventListener('pointerup', () => { isDragging = false; });
+            container.addEventListener('pointercancel', () => { isDragging = false; });
+
+            // --- UI & SPIELLOGIK ---
+            function getGlassRadiusAt(heightY) {
+                const t = Math.max(0, Math.min(1, heightY / GLASS_HEIGHT));
+                return GLASS_RADIUS_BOTTOM + (GLASS_RADIUS_TOP - GLASS_RADIUS_BOTTOM) * t - GLASS_THICKNESS;
+            }
+
+            function getRequiredTurnAmount() {
+                return state.fillLevel >= MAX_CAPACITY ? MIN_TURN_TENSION : MIN_TURN_AMOUNT;
+            }
+
+            function updateUI() {
+                if (state.currentPlayer === 1) {
+                    playerName.textContent = 'Spieler 1';
+                    playerDot.className = 'w-3.5 h-3.5 rounded-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.9)] transition-colors duration-300';
+                    playerBadge.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+                } else {
+                    playerName.textContent = 'Spieler 2';
+                    playerDot.className = 'w-3.5 h-3.5 rounded-full bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.9)] transition-colors duration-300';
+                    playerBadge.style.borderColor = 'rgba(251, 191, 36, 0.4)';
+                }
+
+                const isTension = state.fillLevel > MAX_CAPACITY;
+                const tensionMax = OVERFLOW_LIMIT - MAX_CAPACITY;
+                const tensionRatio = isTension ? Math.min(1, (state.fillLevel - MAX_CAPACITY) / tensionMax) : 0;
+                const tensionPct = Math.round(tensionRatio * 18);
+
+                if (isTension) {
+                    fillLabel.textContent = 'Spannung!';
+                    fillPercent.textContent = `100% + ${tensionPct}%`;
+                    fillPercent.className = tensionRatio > 0.65
+                        ? 'font-bold text-rose-400 tabular-nums'
+                        : 'font-bold text-cyan-300 tabular-nums';
+                    fillBar.style.width = '100%';
+                    tensionBar.style.opacity = '1';
+                    tensionBar.style.width = `${tensionRatio * 100}%`;
+                    tensionHint.classList.remove('hidden');
+                    tensionValue.textContent = `+${tensionPct}% / 18%`;
+                } else {
+                    const pct = Math.min(100, Math.round((state.fillLevel / MAX_CAPACITY) * 100));
+                    fillLabel.textContent = 'Füllstand';
+                    fillPercent.textContent = `${pct}%`;
+                    fillPercent.className = 'font-bold text-white tabular-nums';
+                    fillBar.style.width = `${pct}%`;
+                    tensionBar.style.opacity = '0';
+                    tensionBar.style.width = '0%';
+                    tensionHint.classList.add('hidden');
+                }
+
+                const reqAmount = getRequiredTurnAmount();
+                const minPct = Math.min(100, (state.turnAdded / reqAmount) * 100);
+                minTurnBar.style.width = `${minPct}%`;
+                const canAdvance = state.started && state.turnAdded >= reqAmount && !state.isGameOver && !state.isPouring;
+
+                minTurnCheck.style.opacity = state.turnAdded >= reqAmount ? '1' : '0';
+
+                if (canAdvance) {
+                    btnNext.disabled = false;
+                    btnNext.className = 'pointer-events-auto btn-next h-16 sm:h-[68px] px-7 sm:px-8 rounded-3xl font-bold text-base sm:text-lg border border-sky-300/60 bg-sky-400/90 hover:bg-sky-300 text-slate-950 shadow-lg cursor-pointer flex items-center justify-center gap-1.5 ready-pulse';
+                } else {
+                    btnNext.disabled = true;
+                    btnNext.className = 'pointer-events-auto btn-next h-16 sm:h-[68px] px-7 sm:px-8 rounded-3xl font-bold text-base sm:text-lg border border-white/15 bg-white/10 text-white/40 cursor-not-allowed flex items-center justify-center gap-1.5';
+                }
+            }
+
+            function startGame() {
+                initAudio();
+                playClickSound();
+                state.started = true;
+                startOverlay.classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(() => {
+                    startOverlay.classList.add('hidden');
+                }, 300);
+                updateUI();
+            }
+
+            function startPouring(e) {
+                if (e && e.cancelable) e.preventDefault();
+                if (!state.started || state.isGameOver) return;
+                initAudio();
+                state.isPouring = true;
+                btnPour.classList.add('pouring');
+                updateUI();
+            }
+
+            function stopPouring() {
+                if (!state.isPouring) return;
+                state.isPouring = false;
+                btnPour.classList.remove('pouring');
+                updatePourSound(false, state.fillLevel);
+                updateUI();
+            }
+
+            function triggerGameOver() {
+                if (state.isGameOver) return;
+                state.isGameOver = true;
+                state.isPouring = false;
+                btnPour.classList.remove('pouring');
+                updatePourSound(false, state.fillLevel);
+                playSplashSound();
+
+                dripGroup.visible = true;
+                puddleMesh.visible = true;
+
+                const loser = state.currentPlayer === 1 ? 'Spieler 1' : 'Spieler 2';
+                const winner = state.currentPlayer === 1 ? 'Spieler 2' : 'Spieler 1';
+                gameoverText.textContent = `${loser} hat verschüttet! ${winner} gewinnt!`;
+
+                setTimeout(() => {
+                    gameoverOverlay.classList.remove('hidden');
+                    gameoverOverlay.classList.add('flex');
+                }, 420);
+                updateUI();
+            }
+
+            function nextTurn() {
+                if (!state.started || state.isGameOver || state.turnAdded < getRequiredTurnAmount() || state.isPouring) return;
+                playClickSound();
+                state.currentPlayer = state.currentPlayer === 1 ? 2 : 1;
+                state.turnAdded = 0;
+                updateUI();
+            }
+
+            function restartGame() {
+                playClickSound();
+                state.currentPlayer = 1;
+                state.fillLevel = 0.14;
+                state.turnAdded = 0;
+                state.isPouring = false;
+                state.isGameOver = false;
+                state.spillProgress = 0;
+                state.puddleScale = 0;
+                state.waveIntensity = 0.15;
+
+                dripGroup.visible = false;
+                puddleMesh.visible = false;
+                puddleMesh.scale.set(0.001, 1, 0.001);
+
+                gameoverOverlay.classList.add('hidden');
+                gameoverOverlay.classList.remove('flex');
+                updateUI();
+            }
+
+            // Events verbinden
+            btnStart.addEventListener('click', startGame);
+            btnPour.addEventListener('pointerdown', startPouring);
+            window.addEventListener('pointerup', stopPouring);
+            window.addEventListener('pointercancel', stopPouring);
+            btnPour.addEventListener('contextmenu', (e) => e.preventDefault());
+
+            btnNext.addEventListener('click', nextTurn);
+            btnRestart.addEventListener('click', restartGame);
+
+            soundToggle.addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                iconSoundOn.classList.toggle('hidden', !state.soundEnabled);
+                iconSoundOff.classList.toggle('hidden', state.soundEnabled);
+                if (!state.soundEnabled) updatePourSound(false, state.fillLevel);
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && !e.repeat) {
+                    e.preventDefault();
+                    if (!state.started) {
+                        startGame();
+                    } else {
+                        startPouring();
+                    }
+                } else if (e.code === 'Enter') {
+                    if (!state.started) {
+                        startGame();
+                    } else {
+                        nextTurn();
+                    }
+                }
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'Space') stopPouring();
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // --- ANIMATIONSLOOP ---
+            const clock = new THREE.Clock();
+            const surfacePosAttr = waterSurfaceGeo.attributes.position;
+            const spoutWorldPos = new THREE.Vector3();
+
+            function spawnSplashParticle(x, y, z) {
+                for (let i = 0; i < splashParticles.length; i++) {
+                    const p = splashParticles[i];
+                    if (p.life <= 0) {
+                        p.mesh.visible = true;
+                        p.mesh.position.set(x, y, z);
+                        const angle = Math.random() * Math.PI * 2;
+                        const speed = 0.4 + Math.random() * 1.1;
+                        p.vel.set(Math.cos(angle) * speed, 1.4 + Math.random() * 1.4, Math.sin(angle) * speed);
+                        p.life = 0.45 + Math.random() * 0.25;
+                        break;
+                    }
+                }
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const dt = Math.min(clock.getDelta(), 0.05);
+                const elapsed = clock.elapsedTime;
+
+                // 1. Karaffe neigen & Wasserstand aktualisieren
+                const targetTilt = (state.isPouring && !state.isGameOver && state.started) ? 1 : 0;
+                state.pourTilt += (targetTilt - state.pourTilt) * Math.min(1, dt * 10);
+
+                carafePivot.position.x = 2.45 - state.pourTilt * 1.25;
+                carafePivot.position.y = 3.65 - state.pourTilt * 0.25;
+                carafePivot.rotation.z = state.pourTilt * 1.15;
+
+                if (state.isPouring && !state.isGameOver && state.started) {
+                    const currentRate = state.fillLevel >= MAX_CAPACITY ? POUR_RATE_TENSION : POUR_RATE;
+                    const added = currentRate * dt;
+                    state.fillLevel += added;
+                    state.turnAdded += added;
+                    state.waveIntensity = Math.min(1.0, state.waveIntensity + dt * 3.5);
+                    updatePourSound(true, state.fillLevel);
+                    updateUI();
+
+                    if (state.fillLevel >= OVERFLOW_LIMIT) {
+                        triggerGameOver();
+                    }
+                } else {
+                    state.waveIntensity = Math.max(0.12, state.waveIntensity - dt * 1.2);
+                }
+
+                // 2. Wasserkörper anpassen
+                const clampedBodyLevel = Math.min(state.fillLevel, MAX_CAPACITY);
+                const waterHeight = Math.max(0.02, clampedBodyLevel * WATER_MAX_HEIGHT);
+                const topY = WATER_BASE_Y + waterHeight;
+                const radiusTop = getGlassRadiusAt(topY);
+
+                waterBody.scale.set(radiusTop * 0.99, waterHeight, radiusTop * 0.99);
+
+                // 3. Animierte Wasseroberfläche mit deutlicher Meniskus-Kuppel & Zittern über 100%
+                waterSurface.position.y = topY;
+                const tensionAmount = state.fillLevel > MAX_CAPACITY ? (state.fillLevel - MAX_CAPACITY) : 0;
+                const tensionNorm = Math.min(1, tensionAmount / (OVERFLOW_LIMIT - MAX_CAPACITY));
+                const domeHeight = tensionNorm * 0.34;
+                const tremble = tensionNorm > 0.2 ? Math.sin(elapsed * 26) * 0.012 * tensionNorm : 0;
+
+                for (let i = 0; i < surfacePosAttr.count; i++) {
+                    const origX = surfacePosAttr.getX(i);
+                    const origZ = surfacePosAttr.getZ(i);
+                    const gridR = Math.sqrt(origX * origX + origZ * origZ);
+                    const maxR = Math.max(Math.abs(origX), Math.abs(origZ));
+                    const scale = maxR > 0 ? (maxR / (gridR || 1)) : 0;
+                    const cx = origX * scale * radiusTop * (0.98 + tensionNorm * 0.045);
+                    const cz = origZ * scale * radiusTop * (0.98 + tensionNorm * 0.045);
+                    const rNorm = Math.min(1, Math.sqrt(cx * cx + cz * cz) / (radiusTop * (0.98 + tensionNorm * 0.045)));
+
+                    const wave = Math.sin(rNorm * 10 - elapsed * 8) * (0.018 + tremble) * state.waveIntensity * (1 - rNorm * 0.35);
+                    const dome = domeHeight * Math.sqrt(Math.max(0, 1 - rNorm * rNorm));
+                    const meniscus = Math.pow(rNorm, 5) * 0.022;
+
+                    surfacePosAttr.setXYZ(i, cx, wave + dome + meniscus, cz);
+                }
+                surfacePosAttr.needsUpdate = true;
+                waterSurfaceGeo.computeVertexNormals();
+
+                // 4. Wasserstrahl & Spritz-Partikel
+                if (state.pourTilt > 0.65 && !state.isGameOver) {
+                    waterStream.visible = true;
+                    spoutWorldPos.set(-0.22, 1.15, 0);
+                    carafeGroup.localToWorld(spoutWorldPos);
+                    const streamLen = Math.max(0.1, spoutWorldPos.y - topY);
+                    waterStream.position.set(spoutWorldPos.x * 0.35, spoutWorldPos.y - 0.05, 0);
+                    waterStream.scale.set(1, streamLen, 1);
+
+                    if (Math.random() < 0.65) {
+                        spawnSplashParticle(waterStream.position.x, topY + 0.04, (Math.random() - 0.5) * 0.08);
+                    }
+                } else {
+                    waterStream.visible = false;
+                }
+
+                // Partikel-Physik
+                for (let i = 0; i < splashParticles.length; i++) {
+                    const p = splashParticles[i];
+                    if (p.life > 0) {
+                        p.life -= dt;
+                        p.vel.y -= 6.5 * dt;
+                        p.mesh.position.addScaledVector(p.vel, dt);
+                        p.mesh.scale.setScalar(Math.max(0.01, p.life * 1.4));
+                        if (p.life <= 0) p.mesh.visible = false;
+                    }
+                }
+
+                // 5. Überlauf-Animation (Läufer am Glas & Pfütze)
+                if (state.isGameOver) {
+                    state.spillProgress = Math.min(1, state.spillProgress + dt * 1.6);
+                    dripMeshes.forEach((m) => {
+                        const len = Math.min(GLASS_HEIGHT, state.spillProgress * GLASS_HEIGHT * m.userData.speed);
+                        m.scale.set(1, Math.max(0.01, len), 1);
+                    });
+                    if (state.spillProgress > 0.45) {
+                        state.puddleScale = Math.min(2.35, state.puddleScale + dt * 1.1);
+                        puddleMesh.scale.set(state.puddleScale, 1, state.puddleScale * 0.92);
+                    }
+                }
+
+                renderer.render(scene, camera);
+            }
+
+            // Starten
+            updateUI();
+            animate();
+        })();
+    </script>
+</body>
+</html>
