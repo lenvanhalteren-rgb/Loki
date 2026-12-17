@@ -5,6 +5,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>MudRider World</title>
+    <script>
+  window.addEventListener("error", (e) => {
+    document.body.innerHTML = `<pre style="padding:16px;color:#b00;white-space:pre-wrap;">Error: ${e.message}\n${e.filename}:${e.lineno}:${e.colno}</pre>`;
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    document.body.innerHTML = `<pre style="padding:16px;color:#b00;white-space:pre-wrap;">Promise Error: ${e.reason}</pre>`;
+  });
+</script>
     <meta name="description" content="MudRider World — mountain bike riding game">
     <meta name="author" content="MudRider" />
 
