@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "name": "Achtung bombe",
+    "path": "games/Achtung bombe/index.html"
+  },
+  {
+    "name": "Betterchess",
+    "path": "games/Betterchess/index.html"
+  },
+  {
+    "name": "DuckThrow",
+    "path": "games/DuckThrow/index.html"
+  },
+  {
+    "name": "Himmelsaufstieg",
+    "path": "games/Himmelsaufstieg/index.html"
+  },
+  {
+    "name": "Nicht Verschütten",
+    "path": "games/Nicht Verschütten/index.html"
+  },
+  {
+    "name": "SkyRaceMulti",
+    "path": "games/SkyRaceMulti/index.html"
+  }
+]
