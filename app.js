@@ -12,6 +12,13 @@ function formatTitle(rawName = '') {
     .trim();
 }
 
+function createFallback(title) {
+  const fallback = document.createElement('div');
+  fallback.className = 'cover-fallback';
+  fallback.textContent = (title[0] || '?').toUpperCase();
+  return fallback;
+}
+
 function renderGames(list) {
   gamesEl.innerHTML = '';
 
@@ -44,8 +51,10 @@ function renderGames(list) {
       img.src = thumbSrc;
       img.alt = title;
       img.loading = 'lazy';
-      img.onerror = () => img.remove();
+      img.onerror = () => img.replaceWith(createFallback(title));
       card.appendChild(img);
+    } else {
+      card.appendChild(createFallback(title));
     }
 
     const nameSpan = document.createElement('span');
