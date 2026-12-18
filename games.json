@@ -1,27 +1,44 @@
-[
-  {
-    "name": "Achtung bombe",
-    "path": "games/Achtung bombe/index.html",
-    "thumbnail": "games/Achtung bombe/cover.jpg"
-  },
-  {
-    "name": "DuckThrow",
-    "path": "games/DuckThrow/index.html",
-    "thumbnail": "games/DuckThrow/cover.jpg"
-  },
-  {
-    "name": "Himmelsaufstieg",
-    "path": "games/Himmelsaufstieg/index.html",
-    "thumbnail": "games/Himmelsaufstieg/cover.jpg"
-  },
-  {
-    "name": "Nicht Verschütten",
-    "path": "games/Nicht Verschütten/index.html",
-    "thumbnail": "games/Nicht Verschütten/cover.jpg"
-  },
-  {
-    "name": "SkyRaceMulti",
-    "path": "games/SkyRaceMulti/index.html",
-    "thumbnail": "games/SkyRaceMulti/cover.jpg"
-  }
-]
+{
+  "games": [
+    {
+      "name": "Achtung bombe",
+      "title": "Achtung bombe",
+      "url": "./games/Achtung%20bombe/index.html",
+      "path": "./games/Achtung%20bombe/index.html",
+      "cover": "./games/Achtung%20bombe/cover.jpg",
+      "thumbnail": "./games/Achtung%20bombe/cover.jpg"
+    },
+    {
+      "name": "DuckThrow",
+      "title": "DuckThrow",
+      "url": "./games/DuckThrow/index.html",
+      "path": "./games/DuckThrow/index.html",
+      "cover": "./games/DuckThrow/cover.jpg",
+      "thumbnail": "./games/DuckThrow/cover.jpg"
+    },
+    {
+      "name": "Himmelsaufstieg",
+      "title": "Himmelsaufstieg",
+      "url": "./games/Himmelsaufstieg/index.html",
+      "path": "./games/Himmelsaufstieg/index.html",
+      "cover": "./games/Himmelsaufstieg/cover.jpg",
+      "thumbnail": "./games/Himmelsaufstieg/cover.jpg"
+    },
+    {
+      "name": "Nicht Verschütten",
+      "title": "Nicht Verschütten",
+      "url": "./games/Nicht%20Versch%C3%BCtten/index.html",
+      "path": "./games/Nicht%20Versch%C3%BCtten/index.html",
+      "cover": "./games/Nicht%20Versch%C3%BCtten/cover.jpg",
+      "thumbnail": "./games/Nicht%20Versch%C3%BCtten/cover.jpg"
+    },
+    {
+      "name": "SkyRaceMulti",
+      "title": "SkyRaceMulti",
+      "url": "./games/SkyRaceMulti/index.html",
+      "path": "./games/SkyRaceMulti/index.html",
+      "cover": "./games/SkyRaceMulti/cover.jpg",
+      "thumbnail": "./games/SkyRaceMulti/cover.jpg"
+    }
+  ]
+}
