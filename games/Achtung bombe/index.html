@@ -3,116 +3,166 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bombe weitergeben 💣</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Bombe</title>
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: linear-gradient(135deg, #d8eefc 0%, #e3f2fd 50%, #cfe8fa 100%); color: #0a2463; min-height: 100vh; overflow: hidden; overscroll-behavior: none; }
-    .holder-banner { color: #0a2463; font-weight: 900; font-size: clamp(2.4rem, 8vw, 4.5rem); line-height: 1.05; letter-spacing: -0.03em; text-shadow: 0 4px 18px rgba(10, 36, 99, 0.08); }
-    #bombEmoji { font-size: clamp(8rem, 30vw, 14.5rem); line-height: 1; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; will-change: transform; display: inline-block; }
-    #bombEmoji.can-swipe { cursor: grab; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body { width: 100vw; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #9ec8cf; color: #0b192c; -webkit-user-select: none; user-select: none; }
+    .hidden { display: none !important; }
+
+    #muteBtn { position: fixed; top: 12px; right: 12px; z-index: 60; width: 34px; height: 34px; border: 1.5px solid #0b192c; background: transparent; color: #0b192c; font-size: 15px; cursor: pointer; }
+    #toastContainer { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); z-index: 95; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+    .toast { background: #0b192c; color: #fff; padding: 7px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .toast.error { background: #b91c1c; }
+    .toast.success { background: #15803d; }
+
+    /* Minimalistisches Menü & Lobby (fix 100dvh, kein Scrollen) */
+    .menu-screen { width: 100vw; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 14px; }
+    .menu-box { width: 100%; max-width: 310px; display: flex; flex-direction: column; gap: 10px; }
+    .menu-title { font-size: 20px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; margin-bottom: 4px; }
+    .line-input { width: 100%; height: 42px; background: transparent; border: none; border-bottom: 2px solid #0b192c; color: #0b192c; font-size: 16px; font-weight: 700; outline: none; padding: 0 4px; }
+    .line-input.code { text-align: center; text-transform: uppercase; letter-spacing: 0.25em; }
+    .m-btn { height: 42px; border: 2px solid #0b192c; background: transparent; color: #0b192c; font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+    .m-btn.primary { background: #0b192c; color: #9ec8cf; }
+    .m-btn.active { background: #0b192c; color: #fff; }
+    .m-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-join { display: flex; gap: 8px; align-items: stretch; }
+    .row-join .line-input { flex: 1; }
+    .row-join .m-btn { width: 84px; }
+    .status-txt { min-height: 16px; font-size: 12px; font-weight: 700; text-align: center; opacity: 0.75; }
+
+    .code-line { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #0b192c; padding-bottom: 6px; }
+    .code-val { font-size: 26px; font-weight: 900; letter-spacing: 0.2em; }
+    .link-btn { background: none; border: none; font-size: 11px; font-weight: 800; text-transform: uppercase; text-decoration: underline; cursor: pointer; color: #0b192c; }
+    .lobby-names { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; max-height: 84px; overflow: hidden; font-size: 14px; font-weight: 800; }
+    .lobby-names span.host::after { content: " *"; color: #dc2626; }
+
+    /* Spielfeld */
+    #viewGame { position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #9ec8cf; overflow: hidden; }
+    #dangerOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 15; background: radial-gradient(circle, rgba(220,38,38,0.06) 25%, rgba(220,38,38,0.75) 100%); opacity: 0; }
+    #dangerOverlay.active { animation: dangerPulse 0.75s ease-in-out infinite; }
+    @keyframes dangerPulse { 0%, 100% { opacity: 0.22; } 50% { opacity: 0.9; } }
+
+    #arena { position: relative; width: 100%; height: 100%; z-index: 10; }
+    .player-slot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; width: 96px; }
+    .player-slot.eliminated { opacity: 0.2; filter: grayscale(1); }
+    .player-icon { width: clamp(46px, 10vw, 76px); height: clamp(46px, 10vw, 76px); display: block; transition: transform 0.2s; }
+    .player-icon path { fill: #000; transition: fill 0.2s; }
+    .player-slot.has-bomb .player-icon path { fill: #dc2626; }
+    .player-slot.has-bomb .player-icon { transform: scale(1.14); filter: drop-shadow(0 0 12px rgba(220,38,38,0.75)); }
+    .player-slot.has-bomb .player-name { color: #dc2626; }
+    .player-name { margin-top: 3px; font-size: clamp(12px, 2.5vw, 17px); font-weight: 800; color: #0b192c; max-width: 105px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    #centerBombWrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 25; display: flex; flex-direction: column; align-items: center; }
+    #bombEmoji { font-size: clamp(6rem, 20vw, 10rem); line-height: 1; touch-action: none; cursor: grab; will-change: transform; animation: bombSlow 1.1s ease-in-out infinite; }
+    #bombEmoji.urgent { animation: bombFast 0.3s ease-in-out infinite; }
     #bombEmoji.dragging { cursor: grabbing; animation: none !important; transition: none !important; }
-    #bombEmoji.fly-out { animation: none !important; transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease; }
-    @keyframes bombPulseSlow { 0%, 100% { transform: scale(1) rotate(-3deg); filter: drop-shadow(0 10px 22px rgba(10, 36, 99, 0.22)); } 50% { transform: scale(1.1) rotate(3deg); filter: drop-shadow(0 16px 32px rgba(10, 36, 99, 0.32)); } }
-    @keyframes bombPulseFast { 0%, 100% { transform: scale(1) rotate(-8deg); filter: drop-shadow(0 12px 26px rgba(220, 38, 38, 0.45)); } 50% { transform: scale(1.24) rotate(8deg); filter: drop-shadow(0 18px 40px rgba(220, 38, 38, 0.72)); } }
-    @keyframes explodePop { 0% { transform: scale(0.25); opacity: 0; } 35% { transform: scale(1.38) rotate(-8deg); opacity: 1; } 65% { transform: scale(1.06) rotate(4deg); opacity: 1; } 100% { transform: scale(1.15) rotate(0deg); opacity: 1; } }
-    @keyframes screenShake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-9px, 7px); } 30% { transform: translate(9px, -6px); } 45% { transform: translate(-7px, -5px); } 60% { transform: translate(7px, 5px); } 75% { transform: translate(-4px, 3px); } }
-    .bomb-slow { animation: bombPulseSlow 1.3s ease-in-out infinite; }
-    .bomb-fast { animation: bombPulseFast 0.34s ease-in-out infinite; }
-    .bomb-explode { animation: explodePop 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    .shake-screen { animation: screenShake 0.52s ease-in-out; }
-    .glass-card { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(10, 36, 99, 0.12); box-shadow: 0 12px 32px rgba(10, 36, 99, 0.08); }
-    .btn-primary { background: linear-gradient(135deg, #0a2463 0%, #1d4ed8 100%); color: #ffffff; transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease; }
-    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(10, 36, 99, 0.28); }
-    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    #bombEmoji.fly-out { animation: none !important; transition: transform 0.28s ease-out, opacity 0.28s ease-out; }
+    @keyframes bombSlow { 0%, 100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.1) rotate(4deg); } }
+    @keyframes bombFast { 0%, 100% { transform: scale(1) rotate(-9deg); filter: drop-shadow(0 0 18px rgba(220,38,38,0.85)); } 50% { transform: scale(1.24) rotate(9deg); filter: drop-shadow(0 0 32px rgba(220,38,38,1)); } }
+
+    #quizModal { position: fixed; inset: 0; z-index: 45; background: rgba(11,25,44,0.65); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    #quizModalCard { width: 100%; max-width: 400px; background: #9ec8cf; border: 2px solid #0b192c; padding: 18px; }
+    .quiz-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
+    #quizPenaltyBadge { color: #dc2626; }
+    #quizQuestionText { font-size: 17px; font-weight: 900; margin-bottom: 12px; line-height: 1.25; }
+    #quizOptionsGrid { display: flex; flex-direction: column; gap: 6px; }
+    .quiz-opt { text-align: left; padding: 10px 12px; border: 2px solid #0b192c; background: transparent; color: #0b192c; font-size: 14px; font-weight: 800; cursor: pointer; }
+    .quiz-opt:hover:not(:disabled) { background: #0b192c; color: #9ec8cf; }
+    .quiz-opt:disabled { opacity: 0.45; }
+
+    #explosionOverlay { position: fixed; inset: 0; z-index: 70; pointer-events: none; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #ffedd5; }
+    #explosionRing { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #facc15 28%, #f97316 58%, #dc2626 82%, #7f1d1d 100%); animation: boomExpand 0.95s cubic-bezier(0.12, 0.85, 0.25, 1) forwards; }
+    #explosionText { position: fixed; z-index: 71; font-size: clamp(3rem, 15vw, 7rem); font-weight: 900; color: #fff; text-shadow: 0 6px 0 #7f1d1d; animation: boomText 0.95s ease-out forwards; }
+    @keyframes boomExpand { 0% { transform: scale(0.2); opacity: 1; } 65% { transform: scale(55); opacity: 1; } 100% { transform: scale(70); opacity: 0; } }
+    @keyframes boomText { 0% { transform: scale(0.3); opacity: 0; } 30% { transform: scale(1.2); opacity: 1; } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+
+    #blackoutScreen { position: fixed; inset: 0; z-index: 75; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+    #blackoutScreen.active { opacity: 1; pointer-events: auto; }
+
+    #statsOverlay { position: fixed; inset: 0; z-index: 80; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; padding: 20px; overflow: hidden; }
+    .stats-card { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; }
+    .stats-title { font-size: 20px; font-weight: 900; text-transform: uppercase; text-align: center; }
+    .stats-sub { font-size: 12px; font-weight: 800; color: #f87171; text-align: center; }
+    .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #262626; font-size: 13px; }
+    .stat-label { color: #a3a3a3; }
+    .stat-value { font-weight: 800; }
+    .stats-card .m-btn { border-color: #fff; color: #fff; }
+    .stats-card .m-btn.primary { background: #fff; color: #000; }
+
+    @keyframes screenShake { 0%, 100% { transform: translate(0,0); } 20% { transform: translate(-10px,8px); } 40% { transform: translate(10px,-8px); } 60% { transform: translate(-8px,-6px); } 80% { transform: translate(8px,6px); } }
+    .shake-screen { animation: screenShake 0.45s ease-in-out; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <button id="muteBtn" class="fixed top-4 right-4 z-50 p-2.5 rounded-full bg-white/40 backdrop-blur-sm text-[#0a2463]/80 hover:text-[#0a2463] hover:bg-white/75 transition text-lg leading-none" title="Ton an/aus">🔊</button>
-  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-md"></div>
+<body>
+  <button id="muteBtn" title="Ton">🔊</button>
+  <div id="toastContainer"></div>
 
-  <main id="viewHome" class="flex-1 w-full flex items-center justify-center p-4">
-    <section class="w-full max-w-md glass-card rounded-3xl p-6 sm:p-8">
-      <div class="text-center mb-6">
-        <div class="text-6xl mb-2 bomb-slow inline-block select-none">💣</div>
-        <h1 class="text-2xl sm:text-3xl font-black text-[#0a2463] tracking-tight">Bombe weitergeben</h1>
-        <p class="text-xs sm:text-sm font-semibold text-[#1e3a8a]/80 mt-1">P2P Cross-Play · bis zu 10 Spieler</p>
+  <main id="viewHome" class="menu-screen">
+    <div class="menu-box">
+      <div class="menu-title">Bombe</div>
+      <input id="playerNameInput" class="line-input" type="text" maxlength="14" placeholder="Name" />
+      <button id="createRoomBtn" class="m-btn primary">Raum erstellen</button>
+      <div class="row-join">
+        <input id="joinCodeInput" class="line-input code" type="text" maxlength="5" placeholder="CODE" />
+        <button id="joinRoomBtn" class="m-btn">Rein</button>
       </div>
-      <div class="space-y-4">
-        <div>
-          <label for="playerNameInput" class="block text-sm font-bold text-[#0a2463] mb-1.5">Dein Name</label>
-          <input id="playerNameInput" type="text" maxlength="16" placeholder="z. B. Alex" class="w-full px-4 py-3 rounded-2xl border-2 border-[#0a2463]/20 bg-white text-[#0a2463] font-bold text-lg focus:outline-none focus:border-[#0a2463] transition" />
-        </div>
-        <button id="createRoomBtn" class="w-full btn-primary py-3.5 rounded-2xl font-extrabold text-lg shadow-md">🚀 Raum erstellen (Host)</button>
-        <div class="relative flex py-1 items-center">
-          <div class="flex-grow border-t border-[#0a2463]/15"></div>
-          <span class="flex-shrink mx-3 text-xs font-bold uppercase tracking-wider text-[#0a2463]/60">oder beitreten</span>
-          <div class="flex-grow border-t border-[#0a2463]/15"></div>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-2.5">
-          <input id="joinCodeInput" type="text" maxlength="5" placeholder="CODE" class="flex-1 px-4 py-3 rounded-2xl border-2 border-[#0a2463]/20 bg-white text-[#0a2463] font-black text-center uppercase tracking-[0.2em] text-lg focus:outline-none focus:border-[#0a2463] transition" />
-          <button id="joinRoomBtn" class="px-6 py-3 rounded-2xl bg-[#dbeafe] hover:bg-[#bfdbfe] border-2 border-[#0a2463]/25 text-[#0a2463] font-extrabold text-lg transition">Beitreten</button>
-        </div>
-        <p id="connectionStatus" class="text-center text-sm font-semibold text-[#1e40af] min-h-[1.25rem]"></p>
-      </div>
-    </section>
+      <div id="connectionStatus" class="status-txt"></div>
+    </div>
   </main>
 
-  <main id="viewLobby" class="hidden flex-1 w-full flex items-center justify-center p-4 overflow-y-auto">
-    <section class="w-full max-w-xl glass-card rounded-3xl p-6 sm:p-8">
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pb-4 border-b border-[#0a2463]/10">
-        <div class="text-center sm:text-left">
-          <p class="text-xs font-extrabold uppercase tracking-widest text-[#1e40af]">Invite-Code</p>
-          <div class="flex items-center gap-3 mt-1 justify-center sm:justify-start">
-            <span id="lobbyRoomCode" class="text-4xl font-black tracking-[0.18em] text-[#0a2463] select-all">-----</span>
-            <button id="lobbyCopyBtn" class="px-3 py-1.5 rounded-xl bg-[#0a2463] text-white text-xs font-bold hover:bg-[#1e3a8a] transition">📋 Kopieren</button>
-          </div>
-        </div>
-        <span class="px-4 py-1.5 rounded-full bg-[#dbeafe] border border-[#0a2463]/15 font-black text-[#0a2463] text-sm">Spieler: <span id="lobbyPlayerCount">1</span> / 10</span>
+  <main id="viewLobby" class="menu-screen hidden">
+    <div class="menu-box">
+      <div class="code-line">
+        <span id="lobbyRoomCode" class="code-val">-----</span>
+        <button id="lobbyCopyBtn" class="link-btn">Kopieren</button>
       </div>
-      <div class="mt-5">
-        <div class="grid grid-cols-2 gap-3">
-          <button id="modeNormalBtn" class="text-left p-3.5 rounded-2xl border-2 border-[#0a2463] bg-[#dbeafe]/90 transition">
-            <div class="font-black text-[#0a2463]">⚡ Normal</div>
-            <p class="text-xs text-[#1e3a8a] mt-0.5 font-medium">Wegswipen → sofort weiter</p>
-          </button>
-          <button id="modeHardBtn" class="text-left p-3.5 rounded-2xl border-2 border-[#0a2463]/15 bg-white/70 transition">
-            <div class="font-black text-[#0a2463]">🧠 Hard (Quiz)</div>
-            <p class="text-xs text-[#1e3a8a] mt-0.5 font-medium">100 Quiz-Fragen vor Abwurf</p>
-          </button>
-        </div>
+      <div class="row-2">
+        <button id="modeNormalBtn" class="m-btn active">Normal</button>
+        <button id="modeHardBtn" class="m-btn">Quiz</button>
       </div>
-      <div class="mt-5">
-        <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#0a2463]/70 mb-2">Verbundene Spieler</h3>
-        <div id="lobbyPlayersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto"></div>
+      <div id="lobbyPlayersList" class="lobby-names"></div>
+      <div class="row-2">
+        <button id="startGameBtn" class="m-btn primary">Start</button>
+        <button id="leaveLobbyBtn" class="m-btn">Raus</button>
       </div>
-      <div class="mt-6 flex flex-col sm:flex-row gap-3">
-        <button id="startGameBtn" class="flex-1 btn-primary py-3.5 rounded-2xl font-black text-lg shadow-md">🎮 Spiel starten</button>
-        <button id="leaveLobbyBtn" class="px-6 py-3.5 rounded-2xl bg-white/80 hover:bg-white border-2 border-[#0a2463]/15 text-[#0a2463] font-bold transition">Verlassen</button>
-      </div>
-    </section>
+    </div>
   </main>
 
-  <section id="viewGame" class="hidden fixed inset-0 w-screen h-screen flex flex-col items-center justify-center px-6 select-none overflow-hidden">
-    <p id="bombHolderHeadline" class="holder-banner text-center mb-10 sm:mb-14 z-10 pointer-events-none">---</p>
-    <div class="relative flex items-center justify-center w-full h-56 sm:h-72 z-20">
-      <span id="bombEmoji" class="bomb-slow">💣</span>
+  <section id="viewGame" class="hidden">
+    <div id="dangerOverlay"></div>
+    <div id="arena"></div>
+    <div id="centerBombWrap" class="hidden">
+      <span id="bombEmoji">💣</span>
     </div>
-    <div id="gameOverActions" class="hidden mt-10 z-20">
-      <button id="backToLobbyBtn" class="px-8 py-3.5 rounded-full bg-[#0a2463] hover:bg-[#1e3a8a] text-white font-black text-lg shadow-lg transition">🔄 Nochmal spielen</button>
-    </div>
-    <div id="quizModal" class="hidden fixed inset-0 z-40 bg-[#0a2463]/25 backdrop-blur-sm flex items-center justify-center p-4">
-      <div id="quizModalCard" class="w-full max-w-lg glass-card rounded-3xl p-6 sm:p-7 border-2 border-[#0a2463]/25">
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <span class="px-3 py-1 rounded-full bg-[#0a2463] text-white text-xs font-black uppercase tracking-wider">Quiz zum Weiterwerfen</span>
-          <span id="quizPenaltyBadge" class="hidden px-3 py-1 rounded-full bg-red-100 text-red-700 border border-red-300 text-xs font-black">Falsch! 2s Sperre …</span>
+
+    <div id="quizModal" class="hidden">
+      <div id="quizModalCard">
+        <div class="quiz-top">
+          <span>Quiz</span>
+          <span id="quizPenaltyBadge" class="hidden">2s</span>
         </div>
-        <h3 id="quizQuestionText" class="text-lg sm:text-xl font-black text-[#0a2463] mb-4 leading-snug">Frage wird geladen …</h3>
-        <div id="quizOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="quizQuestionText"></div>
+        <div id="quizOptionsGrid"></div>
+      </div>
+    </div>
+
+    <div id="explosionOverlay" class="hidden">
+      <div id="explosionRing"></div>
+      <div id="explosionText">BOOM!</div>
+    </div>
+    <div id="blackoutScreen"></div>
+
+    <div id="statsOverlay" class="hidden">
+      <div class="stats-card">
+        <div id="statsTitle" class="stats-title">Runde vorbei</div>
+        <div id="statsSubtitle" class="stats-sub"></div>
+        <div id="statsList"></div>
+        <div class="row-2">
+          <button id="statsNextBtn" class="m-btn primary">Weiter</button>
+          <button id="statsLobbyBtn" class="m-btn">Lobby</button>
+        </div>
       </div>
     </div>
   </section>
@@ -121,484 +171,425 @@
     const QUIZ_QUESTIONS = [
       { q: "Wie viele Bundesländer hat Deutschland?", a: ["14", "15", "16", "18"], c: 2 },
       { q: "Welcher Monat hat in einem Schaltjahr 29 Tage?", a: ["Januar", "Februar", "März", "April"], c: 1 },
-      { q: "Wie heißt die Hauptstadt von Frankreich?", a: ["Lyon", "Marseille", "Paris", "Nizza"], c: 2 },
-      { q: "Welches chemische Symbol hat Wasser?", a: ["CO2", "H2O", "O2", "NaCl"], c: 1 },
-      { q: "Was ist 7 × 8?", a: ["54", "56", "58", "64"], c: 1 }
+      { q: "Wie viele Kontinente gibt es auf der Erde?", a: ["5", "6", "7", "8"], c: 2 },
+      { q: "Welche Farbe entsteht aus Blau und Gelb?", a: ["Lila", "Grün", "Orange", "Braun"], c: 1 },
+      { q: "Wie viele Minuten hat eine Stunde?", a: ["50", "60", "90", "100"], c: 1 },
+      { q: "Hauptstadt von Frankreich?", a: ["Lyon", "Marseille", "Paris", "Nizza"], c: 2 },
+      { q: "König der Tiere?", a: ["Tiger", "Löwe", "Elefant", "Bär"], c: 1 },
+      { q: "Wie viele Tasten hat ein Klavier?", a: ["66", "76", "88", "96"], c: 2 },
+      { q: "Symbol auf der Flagge von Kanada?", a: ["Eiche", "Ahorn", "Adler", "Stern"], c: 1 },
+      { q: "Währung in Japan?", a: ["Yuan", "Won", "Yen", "Ringgit"], c: 2 },
+      { q: "Tag nach Mittwoch?", a: ["Dienstag", "Donnerstag", "Freitag", "Samstag"], c: 1 },
+      { q: "Fußballspieler pro Team auf dem Feld?", a: ["9", "10", "11", "12"], c: 2 },
+      { q: "Hauptzutat von Guacamole?", a: ["Tomate", "Avocado", "Gurke", "Paprika"], c: 1 },
+      { q: "Land mit Nil und Pyramiden?", a: ["Griechenland", "Ägypten", "Indien", "Mexiko"], c: 1 },
+      { q: "Seiten eines Sechsecks?", a: ["5", "6", "7", "8"], c: 1 },
+      { q: "Höchster Berg der Welt?", a: ["K2", "Kilimandscharo", "Mount Everest", "Zugspitze"], c: 2 },
+      { q: "Höchster Berg Deutschlands?", a: ["Watzmann", "Brocken", "Zugspitze", "Feldberg"], c: 2 },
+      { q: "Größter Ozean?", a: ["Atlantik", "Indischer", "Arktischer", "Pazifik"], c: 3 },
+      { q: "Hauptstadt von Spanien?", a: ["Barcelona", "Madrid", "Sevilla", "Valencia"], c: 1 },
+      { q: "Hauptstadt von Italien?", a: ["Mailand", "Venedig", "Rom", "Neapel"], c: 2 },
+      { q: "Fluss durch London?", a: ["Rhein", "Themse", "Donau", "Seine"], c: 1 },
+      { q: "Flächenmäßig größtes Land?", a: ["China", "Kanada", "USA", "Russland"], c: 3 },
+      { q: "Kontinent von Brasilien?", a: ["Nordamerika", "Südamerika", "Afrika", "Asien"], c: 1 },
+      { q: "Hauptstadt von Australien?", a: ["Sydney", "Melbourne", "Canberra", "Perth"], c: 2 },
+      { q: "Fluss durch Köln?", a: ["Elbe", "Donau", "Rhein", "Main"], c: 2 },
+      { q: "Land in Stiefelform?", a: ["Griechenland", "Italien", "Portugal", "Kroatien"], c: 1 },
+      { q: "Größte heiße Wüste?", a: ["Gobi", "Kalahari", "Sahara", "Namib"], c: 2 },
+      { q: "Tokio liegt in?", a: ["China", "Südkorea", "Japan", "Thailand"], c: 2 },
+      { q: "Gebirge zwischen Frankreich & Spanien?", a: ["Alpen", "Pyrenäen", "Anden", "Ural"], c: 1 },
+      { q: "Hauptstadt von Österreich?", a: ["Salzburg", "Graz", "Wien", "Innsbruck"], c: 2 },
+      { q: "Chemische Formel von Wasser?", a: ["CO2", "H2O", "O2", "NaCl"], c: 1 },
+      { q: "Roter Planet?", a: ["Venus", "Mars", "Jupiter", "Saturn"], c: 1 },
+      { q: "Größter Planet im Sonnensystem?", a: ["Erde", "Saturn", "Jupiter", "Neptun"], c: 2 },
+      { q: "Gas zum Atmen?", a: ["Stickstoff", "Sauerstoff", "CO2", "Helium"], c: 1 },
+      { q: "Knochen eines Erwachsenen?", a: ["106", "206", "306", "406"], c: 1 },
+      { q: "Pumpt Blut?", a: ["Lunge", "Leber", "Herz", "Niere"], c: 2 },
+      { q: "Gefrierpunkt von Wasser?", a: ["-10 °C", "0 °C", "10 °C", "100 °C"], c: 1 },
+      { q: "Schnellstes Landtier?", a: ["Löwe", "Gepard", "Pferd", "Strauß"], c: 1 },
+      { q: "Beine einer Spinne?", a: ["6", "8", "10", "12"], c: 1 },
+      { q: "Symbol für Gold?", a: ["Ag", "Go", "Au", "Gd"], c: 2 },
+      { q: "Zentrum des Sonnensystems?", a: ["Erde", "Mond", "Sonne", "Jupiter"], c: 2 },
+      { q: "Sonnenvitamin?", a: ["A", "B12", "C", "D"], c: 3 },
+      { q: "Größtes Säugetier?", a: ["Elefant", "Blauwal", "Giraffe", "Nilpferd"], c: 1 },
+      { q: "Hauptgas der Luft?", a: ["Sauerstoff", "Stickstoff", "Argon", "CO2"], c: 1 },
+      { q: "Chromosomen pro Körperzelle?", a: ["23", "42", "46", "48"], c: 2 },
+      { q: "Mauerfall?", a: ["1985", "1987", "1989", "1991"], c: 2 },
+      { q: "Entdeckte 1492 Amerika?", a: ["da Gama", "Kolumbus", "Magellan", "Cook"], c: 1 },
+      { q: "Erste Mondlandung?", a: ["1965", "1969", "1972", "1975"], c: 1 },
+      { q: "Schiff sank 1912?", a: ["Lusitania", "Britannic", "Titanic", "Queen Mary"], c: 2 },
+      { q: "Relativitätstheorie?", a: ["Newton", "Einstein", "Tesla", "Galilei"], c: 1 },
+      { q: "Buchdruck-Pionier?", a: ["Gutenberg", "Benz", "Siemens", "Hahn"], c: 0 },
+      { q: "Antike Olympische Spiele?", a: ["Rom", "Athen", "Olympia", "Sparta"], c: 2 },
+      { q: "Beginn 1. Weltkrieg?", a: ["1912", "1914", "1916", "1918"], c: 1 },
+      { q: "Ende 2. Weltkrieg (Europa)?", a: ["1943", "1944", "1945", "1946"], c: 2 },
+      { q: "Mona Lisa malte?", a: ["van Gogh", "da Vinci", "Munch", "Picasso"], c: 1 },
+      { q: "Hauptstadt des Römischen Reichs?", a: ["Athen", "Rom", "Karthago", "SPQR"], c: 1 },
+      { q: "Start Französische Revolution?", a: ["Bastille", "Waterloo", "Krönung", "Frieden"], c: 0 },
+      { q: "Tag der Deutschen Einheit?", a: ["3. Okt", "9. Nov", "1. Mai", "20. Jun"], c: 0 },
+      { q: "1. Bundeskanzler?", a: ["Brandt", "Adenauer", "Schmidt", "Erhard"], c: 1 },
+      { q: "Bauwerk in China?", a: ["Kreml", "Mauer", "Kolosseum", "Akropolis"], c: 1 },
+      { q: "Harry Potters Schule?", a: ["Beauxbatons", "Hogwarts", "Durmstrang", "Ilvermorny"], c: 1 },
+      { q: "Farbe von Pikachu?", a: ["Rot", "Blau", "Gelb", "Grün"], c: 2 },
+      { q: "Nintendo-Klempner?", a: ["Sonic", "Link", "Mario", "Crash"], c: 2 },
+      { q: "Blockspiel von Mojang?", a: ["Fortnite", "Roblox", "Minecraft", "Terraria"], c: 2 },
+      { q: "Vater von Luke Skywalker?", a: ["Obi-Wan", "Han Solo", "Darth Vader", "Yoda"], c: 2 },
+      { q: "Band von Bohemian Rhapsody?", a: ["Beatles", "Queen", "ABBA", "Floyd"], c: 1 },
+      { q: "Ringträger in Herr der Ringe?", a: ["Gandalf", "Aragorn", "Frodo", "Legolas"], c: 2 },
+      { q: "Prinzessin mit langem Haar?", a: ["Arielle", "Rapunzel", "Cinderella", "Jasmin"], c: 1 },
+      { q: "Gelber Schwamm?", a: ["Patrick", "Thaddäus", "SpongeBob", "Plankton"], c: 2 },
+      { q: "Streichquartett hat?", a: ["3", "4", "5", "6"], c: 1 },
+      { q: "Klettert Wände hoch?", a: ["Batman", "Superman", "Spider-Man", "Iron Man"], c: 2 },
+      { q: "Grüner Oger?", a: ["Shrek", "Hulk", "Sulley", "Yoda"], c: 0 },
+      { q: "Hollywood liegt in?", a: ["Kanada", "UK", "USA", "Australien"], c: 2 },
+      { q: "Gelbe Helfer aus Ich - Einfach unverbesserlich?", a: ["Ewok", "Minion", "Smurf", "Goomba"], c: 1 },
+      { q: "Konsole von Sony?", a: ["Xbox", "Switch", "PlayStation", "GameCube"], c: 2 },
+      { q: "CPU steht für?", a: ["Central Processing Unit", "Core Power", "Control Unit", "Print Unit"], c: 0 },
+      { q: "HTML steht für?", a: ["HyperText Markup Language", "Main Link", "Tool List", "Mode"], c: 0 },
+      { q: "Endung einer Webseite?", a: [".mp3", ".html", ".jpg", ".wav"], c: 1 },
+      { q: "Kleinste Einheit (0/1)?", a: ["Byte", "Bit", "Pixel", "Hertz"], c: 1 },
+      { q: "Bits pro Byte?", a: ["4", "8", "16", "32"], c: 1 },
+      { q: "Entwickelte Windows?", a: ["Apple", "Google", "Microsoft", "IBM"], c: 2 },
+      { q: "WLAN steht für?", a: ["Wireless Local Area Network", "Link Node", "Area Net", "Audio Net"], c: 0 },
+      { q: "Oben links auf QWERTZ?", a: ["A", "Q", "W", "Y"], c: 1 },
+      { q: "PDF steht für?", a: ["Portable Document Format", "Data File", "Form", "Folder"], c: 0 },
+      { q: "Großschreibtaste?", a: ["Tab", "Shift", "Strg", "Esc"], c: 1 },
+      { q: "Megapixel messen?", a: ["Akku", "Auflösung", "Lautstärke", "Zoom"], c: 1 },
+      { q: "Netzwerk-Router?", a: ["Scanner", "Drucker", "Router", "Beamer"], c: 2 },
+      { q: "Hersteller vom iPhone?", a: ["Samsung", "Apple", "Nokia", "Sony"], c: 1 },
+      { q: "Schädliche Software?", a: ["Hardware", "Malware", "Firmware", "Shareware"], c: 1 },
+      { q: "USB steht für?", a: ["Universal Serial Bus", "Speed Backup", "Board", "Signal"], c: 0 },
+      { q: "7 × 8?", a: ["54", "56", "58", "64"], c: 1 },
+      { q: "15 + 27?", a: ["41", "42", "43", "44"], c: 1 },
+      { q: "2, 4, 8, 16, …?", a: ["24", "30", "32", "36"], c: 2 },
+      { q: "100 / 4?", a: ["20", "24", "25", "30"], c: 2 },
+      { q: "Wurzel aus 81?", a: ["7", "8", "9", "10"], c: 2 },
+      { q: "3 Äpfel = 6 €, 1 Apfel?", a: ["1 €", "2 €", "3 €", "4 €"], c: 1 },
+      { q: "Schwerer: 1 kg Federn oder Eisen?", a: ["Federn", "Eisen", "Gleich", "Luft"], c: 2 },
+      { q: "Mindestens 28 Tage?", a: ["Februar", "Schaltjahr", "Alle", "Keiner"], c: 2 },
+      { q: "Überholst den 2. Platz?", a: ["1.", "2.", "3.", "4."], c: 1 },
+      { q: "12 × 12?", a: ["124", "132", "144", "156"], c: 2 }
     ];
 
     const Sound = {
       ctx: null, muted: false,
       ensure() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
+        if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
         if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       },
       tick(urgent = false) {
         if (this.muted) return; this.ensure(); if (!this.ctx) return;
-        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(urgent ? 980 : 620, now);
-        osc.frequency.exponentialRampToValueAtTime(urgent ? 440 : 280, now + 0.045);
-        gain.gain.setValueAtTime(urgent ? 0.14 : 0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-        osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.06);
+        const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(urgent ? 980 : 620, now); o.frequency.exponentialRampToValueAtTime(urgent ? 440 : 280, now + 0.045);
+        g.gain.setValueAtTime(urgent ? 0.14 : 0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + 0.06);
       },
       explode() {
         if (this.muted) return; this.ensure(); if (!this.ctx) return;
-        const now = this.ctx.currentTime, buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.7, this.ctx.sampleRate), d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.8);
-        const src = this.ctx.createBufferSource(); src.buffer = buf;
-        const filter = this.ctx.createBiquadFilter(); filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(900, now); filter.frequency.exponentialRampToValueAtTime(120, now + 0.65);
-        const gain = this.ctx.createGain(); gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
-        src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination); src.start(now);
+        const now = this.ctx.currentTime, b = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.9, this.ctx.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.5);
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(1100, now); f.frequency.exponentialRampToValueAtTime(80, now + 0.85);
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.45, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+        s.connect(f); f.connect(g); g.connect(this.ctx.destination); s.start(now);
       },
       pass() {
         if (this.muted) return; this.ensure(); if (!this.ctx) return;
-        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-        osc.type = 'sine'; osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
-        gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.16);
+        const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(340, now); o.frequency.exponentialRampToValueAtTime(680, now + 0.12);
+        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + 0.16);
       },
       wrong() {
         if (this.muted) return; this.ensure(); if (!this.ctx) return;
-        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(190, now); osc.frequency.linearRampToValueAtTime(130, now + 0.18);
-        gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        osc.connect(gain); gain.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.21);
+        const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(190, now); o.frequency.linearRampToValueAtTime(130, now + 0.18);
+        g.gain.setValueAtTime(0.1, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + 0.21);
       }
     };
 
-    const MAX_PLAYERS = 10;
-    const PEER_PREFIX = 'bombe-p2p-';
-    const PEER_CONFIG = {
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:global.stun.twilio.com:3478' }
-        ]
-      }
-    };
+    const MAX_PLAYERS = 10, PEER_PREFIX = 'bombe-p2p-';
+    const PEER_CONFIG = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] } };
 
     let peer = null, isHost = false, myId = null, myName = '', roomCode = '';
     let hostConn = null, clientConns = new Map(), joinRetryTimer = null, hostRetryCount = 0;
-    let state = { phase: 'lobby', mode: 'normal', players: [], holderId: null, urgent: false, lastEliminatedName: '', winnerName: '' };
-    let bombTimeout = null, urgentTimeout = null, tickInterval = null, autoNextRoundTimeout = null;
+    let state = { phase: 'lobby', mode: 'normal', players: [], holderId: null, urgent: false, lastEliminatedName: '', winnerName: '', stats: null };
+    let holdStartTime = 0, roundStats = {};
+    let bombTimeout = null, urgentTimeout = null, tickInterval = null, explosionTimer = null, blackoutTimer = null;
     let quizLocked = false, currentQuestion = null, lastHolderForMe = null;
     let isSwiping = false, swipeFired = false, swipeStartX = 0, swipeStartY = 0, swipeDX = 0, swipeDY = 0, pendingFlyDir = { x: 0, y: -1 };
 
     function showToast(msg, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const el = document.createElement('div');
-      const colors = { info: 'bg-[#0a2463] text-white', error: 'bg-red-600 text-white', success: 'bg-emerald-600 text-white' };
-      el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl shadow-lg font-bold text-sm text-center transition-all duration-300`;
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(-8px)'; setTimeout(() => el.remove(), 300); }, 2600);
+      const c = document.getElementById('toastContainer'), el = document.createElement('div');
+      el.className = `toast ${type}`; el.textContent = msg; c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2000);
     }
-
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 5; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
-      return code;
-    }
-
-    function copyText(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(`Code "${text}" kopiert!`, 'success')).catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
-      }
-    }
-
-    function fallbackCopy(text) {
-      const temp = document.createElement('textarea');
-      temp.value = text; temp.style.position = 'fixed'; temp.style.left = '-9999px';
-      document.body.appendChild(temp); temp.select();
-      try { document.execCommand('copy'); showToast(`Code "${text}" kopiert!`, 'success'); } catch (e) { showToast('Konnte Code nicht kopieren.', 'error'); }
-      document.body.removeChild(temp);
-    }
-
-    function sendSafe(conn, payload) {
-      if (!conn || !conn.open) return false;
-      try { conn.send(payload); return true; } catch (e) { return false; }
-    }
-
+    function generateRoomCode() { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({ length: 5 }, () => ch[Math.floor(Math.random() * ch.length)]).join(''); }
+    function copyText(t) { navigator.clipboard?.writeText(t).then(() => showToast('Kopiert', 'success')).catch(() => showToast(t, 'info')); }
+    function sendSafe(conn, p) { if (!conn || !conn.open) return false; try { conn.send(p); return true; } catch { return false; } }
     function broadcastState(extraEvent = null) {
       if (!isHost) return;
-      const payload = { type: 'state', state, event: extraEvent };
-      clientConns.forEach((conn, peerId) => {
-        if (!sendSafe(conn, payload)) clientConns.delete(peerId);
-      });
+      clientConns.forEach((conn, id) => { if (!sendSafe(conn, { type: 'state', state, event: extraEvent })) clientConns.delete(id); });
       render();
-      if (extraEvent === 'explode') handleExplosionEffects();
+      if (extraEvent === 'explode') playExplosionSequence();
       if (extraEvent === 'pass') Sound.pass();
     }
 
+    function initRoundStats() { roundStats = {}; state.players.forEach(p => { roundStats[p.id] = { totalHoldMs: 0, passes: 0, fastestPassMs: Infinity }; }); holdStartTime = Date.now(); }
+    function recordHoldEnd(holderId, didPass) {
+      if (!holderId || !roundStats[holderId]) return;
+      const dur = Math.max(0, Date.now() - holdStartTime), s = roundStats[holderId];
+      s.totalHoldMs += dur;
+      if (didPass) { s.passes += 1; if (dur < s.fastestPassMs) s.fastestPassMs = dur; }
+      holdStartTime = Date.now();
+    }
+    function buildStatsSummary() {
+      const fmt = ms => `${(ms / 1000).toFixed(1)}s`;
+      let lP = null, lMs = -1, fP = null, fMs = Infinity, mP = null, mC = -1, total = 0;
+      state.players.forEach(p => {
+        const s = roundStats[p.id]; if (!s) return; total += s.passes;
+        if (s.totalHoldMs > lMs) { lMs = s.totalHoldMs; lP = p.name; }
+        if (s.passes > 0 && s.fastestPassMs < fMs) { fMs = s.fastestPassMs; fP = p.name; }
+        if (s.passes > mC) { mC = s.passes; mP = p.name; }
+      });
+      return { longestHolder: lP ? `${lP} (${fmt(lMs)})` : '–', fastestPass: fP ? `${fP} (${fmt(fMs)})` : '–', mostPasses: mP && mC > 0 ? `${mP} (${mC}×)` : '–', totalPasses: `${total}×` };
+    }
+
+    function clearBombTimers() { [bombTimeout, urgentTimeout, tickInterval, explosionTimer, blackoutTimer].forEach(t => t && clearTimeout(t)); if (tickInterval) clearInterval(tickInterval); bombTimeout = urgentTimeout = tickInterval = explosionTimer = blackoutTimer = null; }
     function startBombTimers() {
       clearBombTimers();
-      const durationMs = (12 + Math.random() * 18) * 1000;
-      const urgentDelayMs = Math.max(3500, durationMs - 6000);
+      const dur = (12 + Math.random() * 18) * 1000, urgDelay = Math.max(3500, dur - 6500);
       state.urgent = false;
       tickInterval = setInterval(() => { if (state.phase === 'playing') Sound.tick(state.urgent); }, 900);
-      urgentTimeout = setTimeout(() => {
-        if (state.phase !== 'playing') return;
-        state.urgent = true;
-        clearInterval(tickInterval);
-        tickInterval = setInterval(() => { if (state.phase === 'playing') Sound.tick(true); }, 380);
-        broadcastState();
-      }, urgentDelayMs);
-      bombTimeout = setTimeout(explodeBomb, durationMs);
+      urgentTimeout = setTimeout(() => { if (state.phase !== 'playing') return; state.urgent = true; clearInterval(tickInterval); tickInterval = setInterval(() => { if (state.phase === 'playing') Sound.tick(true); }, 380); broadcastState(); }, urgDelay);
+      bombTimeout = setTimeout(explodeBomb, dur);
     }
-
-    function clearBombTimers() {
-      [bombTimeout, urgentTimeout, tickInterval, autoNextRoundTimeout].forEach(t => t && clearTimeout(t));
-      if (tickInterval) clearInterval(tickInterval);
-      bombTimeout = urgentTimeout = tickInterval = autoNextRoundTimeout = null;
-    }
-
     function explodeBomb() {
       if (!isHost || state.phase !== 'playing') return;
-      clearBombTimers();
-      const victim = state.players.find(p => p.id === state.holderId);
-      if (victim) { victim.alive = false; state.lastEliminatedName = victim.name; }
+      clearBombTimers(); recordHoldEnd(state.holderId, false);
+      const v = state.players.find(p => p.id === state.holderId);
+      if (v) { v.alive = false; state.lastEliminatedName = v.name; }
+      state.stats = buildStatsSummary();
       const alive = state.players.filter(p => p.alive);
-      if (alive.length <= 1) {
-        state.phase = 'gameover';
-        state.winnerName = alive.length === 1 ? alive[0].name : 'Niemand';
-      } else {
-        state.phase = 'exploded';
-        autoNextRoundTimeout = setTimeout(() => { if (state.phase === 'exploded') startNewRound(false); }, 3000);
-      }
-      state.urgent = false;
-      broadcastState('explode');
+      if (alive.length <= 1) { state.phase = 'gameover'; state.winnerName = alive[0]?.name || 'Niemand'; } else state.phase = 'stats';
+      state.urgent = false; broadcastState('explode');
     }
-
     function startNewRound(resetAll = false) {
       if (!isHost) return;
       if (resetAll) state.players.forEach(p => { p.alive = true; });
       const alive = state.players.filter(p => p.alive);
-      if (alive.length < 2) return showToast('Mindestens 2 Spieler werden benötigt!', 'error');
+      if (alive.length < 2) return showToast('Min. 2 Spieler', 'error');
       state.holderId = alive[Math.floor(Math.random() * alive.length)].id;
-      state.phase = 'playing'; state.lastEliminatedName = ''; state.winnerName = ''; state.urgent = false;
-      startBombTimers();
-      broadcastState();
+      state.phase = 'playing'; state.lastEliminatedName = ''; state.winnerName = ''; state.urgent = false; state.stats = null;
+      initRoundStats(); startBombTimers(); broadcastState();
     }
-
     function passBombTo(targetId) {
-      if (!isHost) {
-        sendSafe(hostConn, { type: 'pass', targetId });
-        return;
-      }
+      if (!isHost) { sendSafe(hostConn, { type: 'pass', targetId }); return; }
       if (state.phase !== 'playing') return;
-      const target = state.players.find(p => p.id === targetId && p.alive);
-      if (!target || target.id === state.holderId) return;
-      state.holderId = target.id;
-      broadcastState('pass');
+      const t = state.players.find(p => p.id === targetId && p.alive);
+      if (!t || t.id === state.holderId) return;
+      recordHoldEnd(state.holderId, true); state.holderId = t.id; broadcastState('pass');
     }
-
-    function passBombRandom() {
-      const candidates = state.players.filter(p => p.alive && p.id !== myId);
-      if (!candidates.length) return;
-      passBombTo(candidates[Math.floor(Math.random() * candidates.length)].id);
-    }
+    function passBombRandom() { const c = state.players.filter(p => p.alive && p.id !== myId); if (c.length) passBombTo(c[Math.floor(Math.random() * c.length)].id); }
 
     function bindHostConnection(conn) {
       clientConns.set(conn.peer, conn);
-      const onOpen = () => {
-        clientConns.set(conn.peer, conn);
-        sendSafe(conn, { type: 'state', state, event: null });
-      };
+      const onOpen = () => { clientConns.set(conn.peer, conn); sendSafe(conn, { type: 'state', state, event: null }); };
       if (conn.open) onOpen(); else conn.on('open', onOpen);
-      conn.on('data', (data) => handleHostData(conn, data));
+      conn.on('data', d => handleHostData(conn, d));
       conn.on('close', () => handleClientDisconnect(conn.peer));
       conn.on('error', () => handleClientDisconnect(conn.peer));
     }
-
     function createRoom() {
       myName = document.getElementById('playerNameInput').value.trim();
-      if (!myName) return showToast('Bitte gib zuerst deinen Namen ein!', 'error');
-      Sound.ensure();
-      setConnectionStatus('Raum wird erstellt …');
-      disableEntryButtons(true);
-      isHost = true;
-      hostRetryCount = 0;
-
+      if (!myName) return showToast('Name fehlt', 'error');
+      Sound.ensure(); setConnectionStatus('…'); setEntryDisabled(true); isHost = true; hostRetryCount = 0;
       const tryHost = () => {
-        roomCode = generateRoomCode();
-        if (peer) { try { peer.destroy(); } catch (e) {} }
+        roomCode = generateRoomCode(); if (peer) try { peer.destroy(); } catch {}
         peer = new Peer(PEER_PREFIX + roomCode, PEER_CONFIG);
-
-        peer.on('open', (id) => {
-          myId = id;
-          state.phase = 'lobby';
-          state.players = [{ id: myId, name: myName, alive: true, isHost: true }];
-          setConnectionStatus('');
-          disableEntryButtons(false);
-          render();
-        });
-
+        peer.on('open', id => { myId = id; state.phase = 'lobby'; state.players = [{ id: myId, name: myName, alive: true, isHost: true }]; setConnectionStatus(''); setEntryDisabled(false); render(); });
         peer.on('connection', bindHostConnection);
         peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
-        peer.on('error', (err) => {
-          if (err.type === 'unavailable-id' && hostRetryCount < 4) {
-            hostRetryCount++;
-            tryHost();
-            return;
-          }
-          setConnectionStatus('');
-          disableEntryButtons(false);
-          showToast('Fehler beim Erstellen: ' + err.type, 'error');
-        });
+        peer.on('error', err => { if (err.type === 'unavailable-id' && hostRetryCount < 4) { hostRetryCount++; tryHost(); return; } setConnectionStatus(''); setEntryDisabled(false); showToast(err.type, 'error'); });
       };
       tryHost();
     }
-
-    function handleHostData(conn, data) {
-      if (!data || !data.type) return;
-      clientConns.set(conn.peer, conn);
-      if (data.type === 'join') {
-        const existing = state.players.find(p => p.id === conn.peer);
-        if (!existing && state.players.length >= MAX_PLAYERS) {
-          sendSafe(conn, { type: 'error', msg: 'Raum ist voll (max. 10 Spieler).' });
-          setTimeout(() => conn.close(), 200);
-          return;
-        }
-        if (!existing) {
-          state.players.push({ id: conn.peer, name: String(data.name || 'Spieler').slice(0, 16), alive: true, isHost: false });
-        }
+    function handleHostData(conn, d) {
+      if (!d?.type) return; clientConns.set(conn.peer, conn);
+      if (d.type === 'join') {
+        const ex = state.players.find(p => p.id === conn.peer);
+        if (!ex && state.players.length >= MAX_PLAYERS) { sendSafe(conn, { type: 'error', msg: 'Voll' }); setTimeout(() => conn.close(), 200); return; }
+        if (!ex) state.players.push({ id: conn.peer, name: String(d.name || 'Spieler').slice(0, 14), alive: true, isHost: false });
         broadcastState();
-      } else if (data.type === 'pass') {
-        if (state.phase === 'playing' && conn.peer === state.holderId) passBombTo(data.targetId);
-      }
+      } else if (d.type === 'pass' && state.phase === 'playing' && conn.peer === state.holderId) passBombTo(d.targetId);
     }
-
-    function handleClientDisconnect(peerId) {
-      clientConns.delete(peerId);
-      const before = state.players.length;
-      state.players = state.players.filter(p => p.id !== peerId);
+    function handleClientDisconnect(id) {
+      clientConns.delete(id); const before = state.players.length; state.players = state.players.filter(p => p.id !== id);
       if (state.players.length === before) return;
-      if (state.phase === 'playing' && state.holderId === peerId) {
+      if (state.phase === 'playing' && state.holderId === id) {
         const alive = state.players.filter(p => p.alive);
-        if (alive.length >= 2) state.holderId = alive[Math.floor(Math.random() * alive.length)].id;
-        else { clearBombTimers(); state.phase = 'gameover'; state.winnerName = alive.length === 1 ? alive[0].name : 'Niemand'; }
+        if (alive.length >= 2) { state.holderId = alive[Math.floor(Math.random() * alive.length)].id; holdStartTime = Date.now(); }
+        else { clearBombTimers(); state.stats = buildStatsSummary(); state.phase = 'gameover'; state.winnerName = alive[0]?.name || 'Niemand'; }
       }
       broadcastState();
     }
-
     function joinRoom() {
       myName = document.getElementById('playerNameInput').value.trim();
       const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-      if (!myName) return showToast('Bitte gib zuerst deinen Namen ein!', 'error');
-      if (code.length !== 5) return showToast('Bitte gib einen 5-stelligen Invite-Code ein!', 'error');
-      Sound.ensure();
-      setConnectionStatus('Verbinde zum Raum …');
-      disableEntryButtons(true);
-      roomCode = code;
-      isHost = false;
-      if (peer) { try { peer.destroy(); } catch (e) {} }
+      if (!myName) return showToast('Name fehlt', 'error');
+      if (code.length !== 5) return showToast('Code prüfen', 'error');
+      Sound.ensure(); setConnectionStatus('…'); setEntryDisabled(true); roomCode = code; isHost = false;
+      if (peer) try { peer.destroy(); } catch {}
       peer = new Peer(PEER_CONFIG);
-
-      let joinedAck = false;
-      peer.on('open', (id) => {
+      let ack = false;
+      peer.on('open', id => {
         myId = id;
-        const connectToHost = () => {
-          if (joinedAck || !peer || peer.destroyed) return;
-          try { if (hostConn) hostConn.close(); } catch (e) {}
+        const connect = () => {
+          if (ack || !peer || peer.destroyed) return;
+          try { hostConn?.close(); } catch {}
           hostConn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
-
-          const sendJoin = () => {
-            sendSafe(hostConn, { type: 'join', name: myName });
-            setConnectionStatus('');
-            disableEntryButtons(false);
-          };
-
+          const sendJoin = () => { sendSafe(hostConn, { type: 'join', name: myName }); setConnectionStatus(''); setEntryDisabled(false); };
           if (hostConn.open) sendJoin(); else hostConn.on('open', sendJoin);
-          hostConn.on('data', (data) => {
-            if (data.type === 'state') {
-              joinedAck = true;
-              if (joinRetryTimer) { clearTimeout(joinRetryTimer); joinRetryTimer = null; }
-              state = data.state;
-              render();
-              if (data.event === 'explode') handleExplosionEffects();
-              if (data.event === 'pass') Sound.pass();
-            } else if (data.type === 'error') {
-              showToast(data.msg, 'error');
-              leaveAll();
-            }
+          hostConn.on('data', d => {
+            if (d.type === 'state') { ack = true; clearTimeout(joinRetryTimer); state = d.state; render(); if (d.event === 'explode') playExplosionSequence(); if (d.event === 'pass') Sound.pass(); }
+            else if (d.type === 'error') { showToast(d.msg, 'error'); leaveAll(); }
           });
-          hostConn.on('close', () => {
-            if (joinedAck) { showToast('Verbindung zum Host getrennt.', 'error'); leaveAll(); }
-          });
+          hostConn.on('close', () => { if (ack) { showToast('Getrennt', 'error'); leaveAll(); } });
         };
-
-        connectToHost();
-        joinRetryTimer = setTimeout(() => {
-          if (!joinedAck && peer && !peer.destroyed) {
-            setConnectionStatus('Erneuter Verbindungsversuch …');
-            connectToHost();
-          }
-        }, 3500);
+        connect(); joinRetryTimer = setTimeout(() => { if (!ack && peer && !peer.destroyed) connect(); }, 3500);
       });
-
-      peer.on('error', () => {
-        if (joinRetryTimer) { clearTimeout(joinRetryTimer); joinRetryTimer = null; }
-        setConnectionStatus('');
-        disableEntryButtons(false);
-        showToast('Raum nicht erreichbar (Code oder Netz prüfen).', 'error');
-      });
+      peer.on('error', () => { clearTimeout(joinRetryTimer); setConnectionStatus(''); setEntryDisabled(false); showToast('Raum nicht da', 'error'); });
     }
-
     function leaveAll() {
-      clearBombTimers();
-      if (joinRetryTimer) { clearTimeout(joinRetryTimer); joinRetryTimer = null; }
-      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
-      hostConn = null; clientConns.clear(); isHost = false; roomCode = '';
-      state = { phase: 'lobby', mode: 'normal', players: [], holderId: null, urgent: false, lastEliminatedName: '', winnerName: '' };
+      clearBombTimers(); clearTimeout(joinRetryTimer); try { peer?.destroy(); } catch {} peer = null; hostConn = null; clientConns.clear(); isHost = false; roomCode = '';
+      state = { phase: 'lobby', mode: 'normal', players: [], holderId: null, urgent: false, lastEliminatedName: '', winnerName: '', stats: null };
+      document.getElementById('explosionOverlay').classList.add('hidden'); document.getElementById('blackoutScreen').classList.remove('active'); document.getElementById('statsOverlay').classList.add('hidden');
       showView('home');
     }
 
-    function showView(view) {
-      document.getElementById('viewHome').classList.toggle('hidden', view !== 'home');
-      document.getElementById('viewLobby').classList.toggle('hidden', view !== 'lobby');
-      document.getElementById('viewGame').classList.toggle('hidden', view !== 'game');
-    }
-
-    function setConnectionStatus(text) { document.getElementById('connectionStatus').textContent = text; }
-    function disableEntryButtons(disabled) { document.getElementById('createRoomBtn').disabled = disabled; document.getElementById('joinRoomBtn').disabled = disabled; }
-
-    function handleExplosionEffects() {
+    function playExplosionSequence() {
       Sound.explode();
-      const root = document.getElementById('viewGame');
-      root.classList.remove('shake-screen'); void root.offsetWidth; root.classList.add('shake-screen');
+      const exp = document.getElementById('explosionOverlay'), blk = document.getElementById('blackoutScreen'), st = document.getElementById('statsOverlay'), view = document.getElementById('viewGame');
+      st.classList.add('hidden'); blk.classList.remove('active'); exp.classList.remove('hidden');
+      const ring = document.getElementById('explosionRing'), txt = document.getElementById('explosionText');
+      ring.style.animation = 'none'; txt.style.animation = 'none'; void ring.offsetWidth; ring.style.animation = ''; txt.style.animation = '';
+      view.classList.remove('shake-screen'); void view.offsetWidth; view.classList.add('shake-screen');
+      explosionTimer = setTimeout(() => { exp.classList.add('hidden'); blk.classList.add('active'); }, 900);
+      blackoutTimer = setTimeout(showStatsScreen, 1500);
+    }
+    function showStatsScreen() {
+      const st = document.getElementById('statsOverlay'), s = state.stats || {};
+      document.getElementById('statsTitle').textContent = state.phase === 'gameover' ? `Sieg: ${state.winnerName}` : 'Runde vorbei';
+      document.getElementById('statsSubtitle').textContent = state.lastEliminatedName ? `${state.lastEliminatedName} raus` : '';
+      document.getElementById('statsList').innerHTML = `
+        <div class="stat-row"><span class="stat-label">Längste Zeit</span><span class="stat-value">${s.longestHolder || '–'}</span></div>
+        <div class="stat-row"><span class="stat-label">Schnellste Abgabe</span><span class="stat-value">${s.fastestPass || '–'}</span></div>
+        <div class="stat-row"><span class="stat-label">Meiste Abgaben</span><span class="stat-value">${s.mostPasses || '–'}</span></div>
+        <div class="stat-row"><span class="stat-label">Gesamt</span><span class="stat-value">${s.totalPasses || '0×'}</span></div>`;
+      document.getElementById('statsNextBtn').textContent = state.phase === 'gameover' ? 'Neu' : 'Weiter';
+      document.getElementById('statsNextBtn').classList.toggle('hidden', !isHost);
+      document.getElementById('statsLobbyBtn').classList.toggle('hidden', !isHost);
+      st.classList.remove('hidden');
     }
 
-    function pickRandomQuestion() { return QUIZ_QUESTIONS[Math.floor(Math.random() * QUIZ_QUESTIONS.length)]; }
+    function showView(v) { ['viewHome', 'viewLobby', 'viewGame'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== 'view' + v[0].toUpperCase() + v.slice(1))); }
+    function setConnectionStatus(t) { document.getElementById('connectionStatus').textContent = t; }
+    function setEntryDisabled(d) { document.getElementById('createRoomBtn').disabled = d; document.getElementById('joinRoomBtn').disabled = d; }
 
-    function resetBombTransform() {
-      const el = document.getElementById('bombEmoji');
-      el.classList.remove('dragging', 'fly-out'); el.style.transform = ''; el.style.opacity = '';
-      swipeFired = false; isSwiping = false;
-    }
-
-    function flyBombAwayAndPass(dx, dy) {
-      const el = document.getElementById('bombEmoji');
-      const len = Math.hypot(dx, dy) || 1;
-      const vx = (dx / len) * window.innerWidth * 0.95, vy = (dy / len) * window.innerHeight * 0.95;
-      const rot = (dx >= 0 ? 1 : -1) * 55;
-      el.classList.remove('dragging'); el.classList.add('fly-out');
-      el.style.transform = `translate(${vx}px, ${vy}px) rotate(${rot}deg) scale(0.75)`; el.style.opacity = '0';
-      Sound.pass();
-      setTimeout(() => { passBombRandom(); resetBombTransform(); }, 280);
-    }
-
-    function openQuizModal() { quizLocked = false; currentQuestion = pickRandomQuestion(); document.getElementById('quizPenaltyBadge').classList.add('hidden'); document.getElementById('quizModal').classList.remove('hidden'); renderQuizUI(); }
-    function closeQuizModal() { document.getElementById('quizModal').classList.add('hidden'); }
-
-    function renderQuizUI() {
-      if (!currentQuestion) currentQuestion = pickRandomQuestion();
-      document.getElementById('quizQuestionText').textContent = currentQuestion.q;
-      const grid = document.getElementById('quizOptionsGrid'); grid.innerHTML = '';
-      currentQuestion.a.forEach((optText, idx) => {
-        const btn = document.createElement('button');
-        btn.className = 'w-full text-left px-4 py-3.5 rounded-2xl border-2 border-[#0a2463]/20 bg-white hover:bg-[#dbeafe] hover:border-[#0a2463] font-bold text-[#0a2463] transition disabled:opacity-50';
-        btn.disabled = quizLocked;
-        btn.innerHTML = `<span class="inline-block w-6 font-black text-[#1e40af]">${['A', 'B', 'C', 'D'][idx]})</span> ${optText}`;
-        btn.onclick = () => {
-          if (quizLocked) return;
-          if (idx === currentQuestion.c) { closeQuizModal(); flyBombAwayAndPass(pendingFlyDir.x, pendingFlyDir.y); }
-          else {
-            Sound.wrong(); quizLocked = true;
-            const modalCard = document.getElementById('quizModalCard');
-            modalCard.classList.remove('shake-screen'); void modalCard.offsetWidth; modalCard.classList.add('shake-screen');
-            document.getElementById('quizPenaltyBadge').classList.remove('hidden'); renderQuizUI();
-            setTimeout(() => { quizLocked = false; document.getElementById('quizPenaltyBadge').classList.add('hidden'); currentQuestion = pickRandomQuestion(); renderQuizUI(); }, 2000);
-          }
-        };
-        grid.appendChild(btn);
+    function renderArena() {
+      const arena = document.getElementById('arena'); arena.innerHTML = '';
+      const count = state.players.length; if (!count) return;
+      const rx = Math.min(39, 32 + count), ry = Math.min(36, 30 + count);
+      state.players.forEach((p, i) => {
+        const a = (i / count) * Math.PI * 2 - Math.PI / 2;
+        const slot = document.createElement('div');
+        slot.className = 'player-slot' + (p.id === state.holderId && state.phase === 'playing' ? ' has-bomb' : '') + (!p.alive ? ' eliminated' : '');
+        slot.style.left = `${50 + Math.cos(a) * rx}%`; slot.style.top = `${50 + Math.sin(a) * ry}%`;
+        slot.innerHTML = `<svg class="player-icon" viewBox="0 0 100 100"><path d="M50 12c11 0 20 9 20 20s-9 20-20 20-20-9-20-20 9-20 20-20zm0 46c19 0 34 11 34 25v7H16v-7c0-14 15-25 34-25z"/></svg><div class="player-name">${p.name}</div>`;
+        arena.appendChild(slot);
       });
     }
 
     function render() {
       if (state.phase === 'lobby') {
         showView('lobby');
+        document.getElementById('explosionOverlay').classList.add('hidden'); document.getElementById('blackoutScreen').classList.remove('active'); document.getElementById('statsOverlay').classList.add('hidden'); document.getElementById('dangerOverlay').classList.remove('active');
         document.getElementById('lobbyRoomCode').textContent = roomCode;
-        document.getElementById('lobbyPlayerCount').textContent = state.players.length;
-        const isNormal = state.mode === 'normal';
-        document.getElementById('modeNormalBtn').className = `text-left p-3.5 rounded-2xl border-2 transition ${isNormal ? 'border-[#0a2463] bg-[#dbeafe]/90' : 'border-[#0a2463]/15 bg-white/70'}`;
-        document.getElementById('modeHardBtn').className = `text-left p-3.5 rounded-2xl border-2 transition ${!isNormal ? 'border-[#0a2463] bg-[#dbeafe]/90' : 'border-[#0a2463]/15 bg-white/70'}`;
-        document.getElementById('modeNormalBtn').disabled = !isHost;
-        document.getElementById('modeHardBtn').disabled = !isHost;
-        const list = document.getElementById('lobbyPlayersList'); list.innerHTML = '';
-        state.players.forEach(p => {
-          const el = document.createElement('div');
-          el.className = 'flex items-center justify-between px-4 py-2.5 rounded-2xl bg-white/90 border border-[#0a2463]/15 font-bold text-[#0a2463] text-sm';
-          el.innerHTML = `<span class="truncate">${p.name}${p.id === myId ? ' (Du)' : ''}</span>${p.isHost ? '<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#0a2463] text-white">HOST</span>' : ''}`;
-          list.appendChild(el);
-        });
-        const startBtn = document.getElementById('startGameBtn');
-        startBtn.classList.toggle('hidden', !isHost);
-        startBtn.disabled = state.players.length < 2;
+        document.getElementById('modeNormalBtn').classList.toggle('active', state.mode === 'normal');
+        document.getElementById('modeHardBtn').classList.toggle('active', state.mode === 'hard');
+        document.getElementById('modeNormalBtn').disabled = !isHost; document.getElementById('modeHardBtn').disabled = !isHost;
+        document.getElementById('lobbyPlayersList').innerHTML = state.players.map(p => `<span class="${p.isHost ? 'host' : ''}">${p.name}</span>`).join('');
+        const start = document.getElementById('startGameBtn'); start.classList.toggle('hidden', !isHost); start.disabled = state.players.length < 2;
         return;
       }
-      showView('game');
-      const holder = state.players.find(p => p.id === state.holderId);
-      const headline = document.getElementById('bombHolderHeadline'), bombEmoji = document.getElementById('bombEmoji'), gameOverActions = document.getElementById('gameOverActions');
-      if (state.holderId !== lastHolderForMe || state.phase !== 'playing') { resetBombTransform(); closeQuizModal(); }
-      lastHolderForMe = state.holderId;
+      showView('game'); renderArena();
       if (state.phase === 'playing') {
-        headline.textContent = holder ? holder.name : '...'; bombEmoji.textContent = '💣';
-        bombEmoji.className = `${state.urgent ? 'bomb-fast' : 'bomb-slow'} ${state.holderId === myId ? 'can-swipe' : ''}`;
-        gameOverActions.classList.add('hidden');
-      } else if (state.phase === 'exploded') {
-        headline.textContent = state.lastEliminatedName || 'BOOM!'; bombEmoji.textContent = '💥'; bombEmoji.className = 'bomb-explode'; gameOverActions.classList.add('hidden');
-      } else {
-        headline.textContent = `🏆 ${state.winnerName}`; bombEmoji.textContent = '💥'; bombEmoji.className = 'bomb-explode'; gameOverActions.classList.toggle('hidden', !isHost);
-      }
+        document.getElementById('blackoutScreen').classList.remove('active'); document.getElementById('statsOverlay').classList.add('hidden');
+        document.getElementById('dangerOverlay').classList.toggle('active', !!state.urgent);
+        const mine = state.holderId === myId;
+        document.getElementById('centerBombWrap').classList.toggle('hidden', !mine);
+        document.getElementById('bombEmoji').classList.toggle('urgent', !!state.urgent);
+        if (state.holderId !== lastHolderForMe) { resetBombTransform(); closeQuizModal(); }
+        lastHolderForMe = state.holderId;
+      } else { document.getElementById('centerBombWrap').classList.add('hidden'); document.getElementById('dangerOverlay').classList.remove('active'); closeQuizModal(); }
+    }
+
+    function pickQuestion() { return QUIZ_QUESTIONS[Math.floor(Math.random() * QUIZ_QUESTIONS.length)]; }
+    function resetBombTransform() { const el = document.getElementById('bombEmoji'); el.classList.remove('dragging', 'fly-out'); el.style.transform = ''; el.style.opacity = ''; swipeFired = false; isSwiping = false; }
+    function flyBombAwayAndPass(dx, dy) {
+      const el = document.getElementById('bombEmoji'), len = Math.hypot(dx, dy) || 1;
+      el.classList.remove('dragging'); el.classList.add('fly-out');
+      el.style.transform = `translate(${(dx / len) * innerWidth * 0.9}px, ${(dy / len) * innerHeight * 0.9}px) rotate(${dx >= 0 ? 50 : -50}deg) scale(0.75)`; el.style.opacity = '0';
+      Sound.pass(); setTimeout(() => { passBombRandom(); resetBombTransform(); }, 250);
+    }
+    function openQuizModal() { quizLocked = false; currentQuestion = pickQuestion(); document.getElementById('quizPenaltyBadge').classList.add('hidden'); document.getElementById('quizModal').classList.remove('hidden'); renderQuizUI(); }
+    function closeQuizModal() { document.getElementById('quizModal').classList.add('hidden'); }
+    function renderQuizUI() {
+      document.getElementById('quizQuestionText').textContent = currentQuestion.q;
+      const g = document.getElementById('quizOptionsGrid'); g.innerHTML = '';
+      currentQuestion.a.forEach((opt, i) => {
+        const b = document.createElement('button'); b.className = 'quiz-opt'; b.disabled = quizLocked; b.textContent = `${['A','B','C','D'][i]}) ${opt}`;
+        b.onclick = () => {
+          if (quizLocked) return;
+          if (i === currentQuestion.c) { closeQuizModal(); flyBombAwayAndPass(pendingFlyDir.x, pendingFlyDir.y); }
+          else {
+            Sound.wrong(); quizLocked = true;
+            const c = document.getElementById('quizModalCard'); c.classList.remove('shake-screen'); void c.offsetWidth; c.classList.add('shake-screen');
+            document.getElementById('quizPenaltyBadge').classList.remove('hidden'); renderQuizUI();
+            setTimeout(() => { quizLocked = false; document.getElementById('quizPenaltyBadge').classList.add('hidden'); currentQuestion = pickQuestion(); renderQuizUI(); }, 2000);
+          }
+        };
+        g.appendChild(b);
+      });
     }
 
     const bombEl = document.getElementById('bombEmoji');
-    bombEl.addEventListener('pointerdown', (e) => {
-      if (state.phase !== 'playing' || state.holderId !== myId || swipeFired) return;
-      if (!document.getElementById('quizModal').classList.contains('hidden')) return;
+    bombEl.addEventListener('pointerdown', e => {
+      if (state.phase !== 'playing' || state.holderId !== myId || swipeFired || !document.getElementById('quizModal').classList.contains('hidden')) return;
       Sound.ensure(); isSwiping = true; swipeStartX = e.clientX; swipeStartY = e.clientY; swipeDX = 0; swipeDY = 0;
       bombEl.setPointerCapture(e.pointerId); bombEl.classList.add('dragging');
     });
-    bombEl.addEventListener('pointermove', (e) => {
-      if (!isSwiping) return;
-      swipeDX = e.clientX - swipeStartX; swipeDY = e.clientY - swipeStartY;
-      bombEl.style.transform = `translate(${swipeDX}px, ${swipeDY}px) rotate(${Math.max(-35, Math.min(35, swipeDX * 0.16))}deg) scale(1.06)`;
-    });
+    bombEl.addEventListener('pointermove', e => { if (!isSwiping) return; swipeDX = e.clientX - swipeStartX; swipeDY = e.clientY - swipeStartY; bombEl.style.transform = `translate(${swipeDX}px,${swipeDY}px) rotate(${Math.max(-35,Math.min(35,swipeDX*0.16))}deg) scale(1.06)`; });
     function finishSwipe(e) {
-      if (!isSwiping) return; isSwiping = false;
-      try { bombEl.releasePointerCapture(e.pointerId); } catch (err) {}
-      if (Math.hypot(swipeDX, swipeDY) > 110) {
-        swipeFired = true; pendingFlyDir = { x: swipeDX, y: swipeDY };
-        if (state.mode === 'hard') { bombEl.classList.remove('dragging'); bombEl.style.transform = ''; openQuizModal(); }
-        else flyBombAwayAndPass(swipeDX, swipeDY);
-      } else {
-        bombEl.classList.remove('dragging'); bombEl.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)'; bombEl.style.transform = '';
-        setTimeout(() => { bombEl.style.transition = ''; }, 210);
-      }
+      if (!isSwiping) return; isSwiping = false; try { bombEl.releasePointerCapture(e.pointerId); } catch {}
+      if (Math.hypot(swipeDX, swipeDY) > 95) { swipeFired = true; pendingFlyDir = { x: swipeDX, y: swipeDY }; if (state.mode === 'hard') { bombEl.classList.remove('dragging'); bombEl.style.transform = ''; openQuizModal(); } else flyBombAwayAndPass(swipeDX, swipeDY); }
+      else { bombEl.classList.remove('dragging'); bombEl.style.transition = 'transform 0.2s ease'; bombEl.style.transform = ''; setTimeout(() => { bombEl.style.transition = ''; }, 200); }
     }
-    bombEl.addEventListener('pointerup', finishSwipe);
-    bombEl.addEventListener('pointercancel', finishSwipe);
+    bombEl.addEventListener('pointerup', finishSwipe); bombEl.addEventListener('pointercancel', finishSwipe);
 
-    document.getElementById('createRoomBtn').addEventListener('click', createRoom);
-    document.getElementById('joinRoomBtn').addEventListener('click', joinRoom);
-    document.getElementById('joinCodeInput').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
-    document.getElementById('lobbyCopyBtn').addEventListener('click', () => copyText(roomCode));
-    document.getElementById('leaveLobbyBtn').addEventListener('click', leaveAll);
-    document.getElementById('modeNormalBtn').addEventListener('click', () => { if (isHost) { state.mode = 'normal'; broadcastState(); } });
-    document.getElementById('modeHardBtn').addEventListener('click', () => { if (isHost) { state.mode = 'hard'; broadcastState(); } });
-    document.getElementById('startGameBtn').addEventListener('click', () => startNewRound(true));
-    document.getElementById('backToLobbyBtn').addEventListener('click', () => { if (!isHost) return; clearBombTimers(); state.phase = 'lobby'; state.players.forEach(p => { p.alive = true; }); state.holderId = null; broadcastState(); });
-    document.getElementById('muteBtn').addEventListener('click', () => { Sound.muted = !Sound.muted; document.getElementById('muteBtn').textContent = Sound.muted ? '🔇' : '🔊'; });
-    window.addEventListener('beforeunload', () => { clearBombTimers(); if (peer) { try { peer.destroy(); } catch (e) {} } });
+    document.getElementById('createRoomBtn').onclick = createRoom;
+    document.getElementById('joinRoomBtn').onclick = joinRoom;
+    document.getElementById('joinCodeInput').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+    document.getElementById('lobbyCopyBtn').onclick = () => copyText(roomCode);
+    document.getElementById('leaveLobbyBtn').onclick = leaveAll;
+    document.getElementById('modeNormalBtn').onclick = () => { if (isHost) { state.mode = 'normal'; broadcastState(); } };
+    document.getElementById('modeHardBtn').onclick = () => { if (isHost) { state.mode = 'hard'; broadcastState(); } };
+    document.getElementById('startGameBtn').onclick = () => startNewRound(true);
+    document.getElementById('statsNextBtn').onclick = () => { if (isHost) startNewRound(state.phase === 'gameover'); };
+    document.getElementById('statsLobbyBtn').onclick = () => { if (!isHost) return; clearBombTimers(); state.phase = 'lobby'; state.players.forEach(p => { p.alive = true; }); state.holderId = null; broadcastState(); };
+    document.getElementById('muteBtn').onclick = () => { Sound.muted = !Sound.muted; document.getElementById('muteBtn').textContent = Sound.muted ? '🔇' : '🔊'; };
+    window.addEventListener('beforeunload', () => { clearBombTimers(); try { peer?.destroy(); } catch {} });
   </script>
 </body>
 </html>
