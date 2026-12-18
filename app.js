@@ -76,7 +76,7 @@ function renderGames(list) {
 
 async function init() {
   try {
-    const res = await fetch('./games.json', { cache: 'no-store' });
+    const res = await fetch(`./games.json?v=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
