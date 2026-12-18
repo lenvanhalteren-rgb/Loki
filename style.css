@@ -1,99 +1,292 @@
-const gamesEl = document.getElementById('games');
-const messageEl = document.getElementById('message');
-const searchEl = document.getElementById('search');
-const countEl = document.getElementById('game-count');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
-let allGames = [];
-
-function formatTitle(rawName = '') {
-  return rawName
-    .replace(/[-_]+/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase())
-    .trim();
+:root {
+  color-scheme: dark;
+  --bg: #050506;
+  --panel: #0d0f12;
+  --muted: #9a9da8;
+  --green: #b7f36b;
+  --green-soft: rgba(183, 243, 107, 0.16);
+  --line: #1d261c;
 }
 
-function createFallback(title) {
-  const fallback = document.createElement('div');
-  fallback.className = 'cover-fallback';
-  fallback.textContent = (title[0] || '?').toUpperCase();
-  return fallback;
+* {
+  box-sizing: border-box;
 }
 
-function renderGames(list) {
-  gamesEl.innerHTML = '';
-
-  if (countEl) {
-    countEl.textContent = list.length ? `${list.length}` : '';
-  }
-
-  if (!list.length) {
-    messageEl.textContent = allGames.length
-      ? 'Kein passendes Spiel gefunden.'
-      : 'Noch keine Spiele in games.json gefunden.';
-    messageEl.style.display = 'block';
-    return;
-  }
-
-  messageEl.style.display = 'none';
-
-  for (const game of list) {
-    const title = game.title || formatTitle(game.name || game.path);
-    const url = game.url || game.path;
-    const thumbSrc = game.thumbnail || game.thumb || game.image || null;
-
-    const card = document.createElement('a');
-    card.className = 'game-card';
-    card.href = url;
-
-    if (thumbSrc) {
-      const img = document.createElement('img');
-      img.className = 'game-thumb';
-      img.src = thumbSrc;
-      img.alt = title;
-      img.loading = 'lazy';
-      img.onerror = () => img.replaceWith(createFallback(title));
-      card.appendChild(img);
-    } else {
-      card.appendChild(createFallback(title));
-    }
-
-    const nameSpan = document.createElement('span');
-    nameSpan.className = 'game-title';
-    nameSpan.textContent = title;
-
-    card.appendChild(nameSpan);
-    gamesEl.appendChild(card);
-  }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #f5f6f7;
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
 }
 
-async function init() {
-  try {
-    const res = await fetch('./games.json', { cache: 'no-store' });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-
-    const data = await res.json();
-    allGames = Array.isArray(data) ? data : (data.games || []);
-    renderGames(allGames);
-  } catch (err) {
-    messageEl.textContent =
-      'Spieleliste konnte nicht geladen werden. Prüfe, ob games.json existiert und die GitHub Action durchgelaufen ist.';
-    messageEl.style.display = 'block';
-  }
+.topbar {
+  height: 76px;
+  padding: 0 clamp(20px, 6vw, 88px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #070809;
+  border-bottom: 1px solid var(--line);
 }
 
-searchEl?.addEventListener('input', (e) => {
-  const q = e.target.value.trim().toLowerCase();
-  if (!q) {
-    renderGames(allGames);
-    return;
-  }
-  const filtered = allGames.filter((game) => {
-    const title = (game.title || formatTitle(game.name || game.path || '')).toLowerCase();
-    return title.includes(q);
-  });
-  renderGames(filtered);
-});
+.brand {
+  text-decoration: none;
+  color: #fff;
+  font: 700 21px 'Space Grotesk';
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
 
-init();
+.brand-mark {
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: #050506;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.status {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  margin-right: 8px;
+  box-shadow: 0 0 10px var(--green);
+}
+
+main {
+  max-width: 1440px;
+  margin: auto;
+  padding: 0 clamp(20px, 6vw, 88px);
+}
+
+.hub-header {
+  margin: 32px 0 28px;
+  padding: 24px 32px;
+  border: 1px solid rgba(183, 243, 107, 0.35);
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 85% 50%, rgba(183, 243, 107, 0.16) 0, transparent 50%), #0a0c0b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.hub-header h1 {
+  margin: 0;
+  font: 700 clamp(26px, 3.2vw, 38px) / 1.1 'Space Grotesk';
+  letter-spacing: -1px;
+  color: #fff;
+}
+
+.hub-header h1 span {
+  color: var(--green);
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  font-weight: 700;
+  color: var(--green);
+  margin: 0 0 8px;
+}
+
+.library-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.library-top {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.library-heading h2 {
+  font: 700 28px 'Space Grotesk';
+  margin: 0;
+}
+
+.library-heading h2 span {
+  font: 500 14px 'DM Sans';
+  color: var(--green);
+  vertical-align: middle;
+  margin-left: 8px;
+}
+
+.search {
+  width: 100%;
+  height: 50px;
+  background: #0b0e0c;
+  border: 1px solid rgba(183, 243, 107, 0.42);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  gap: 12px;
+  color: var(--green);
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.search:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-soft);
+}
+
+.search span {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.search input {
+  background: none;
+  border: 0;
+  outline: 0;
+  color: #fff;
+  width: 100%;
+  font: 15px 'DM Sans';
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+.games-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.game-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+  text-decoration: none;
+  color: #fff;
+  transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+
+.game-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--green);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(183, 243, 107, 0.25);
+}
+
+.game-thumb,
+.cover-fallback {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  display: block;
+  object-fit: cover;
+  background: #121512;
+  flex: 0 0 auto;
+}
+
+.cover-fallback {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 70% 20%, rgba(183, 243, 107, 0.28), #0d100e 68%);
+  font: 700 40px 'Space Grotesk';
+  color: var(--green);
+}
+
+.game-title {
+  display: block;
+  width: 100%;
+  font: 600 15px / 1.3 'Space Grotesk';
+  text-align: center;
+  text-transform: capitalize;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-indent: 0;
+  padding: 2px 4px 4px;
+}
+
+.message {
+  color: var(--muted);
+  padding: 24px 0;
+}
+
+footer {
+  max-width: 1440px;
+  margin: 80px auto 0;
+  padding: 25px clamp(20px, 6vw, 88px);
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+footer span:first-child {
+  color: var(--green);
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+code {
+  color: var(--green);
+}
+
+@media (max-width: 650px) {
+  .hub-header {
+    margin: 20px 0 24px;
+    padding: 18px 20px;
+  }
+
+  .library-top {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .search {
+    height: 46px;
+  }
+
+  .games-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .game-card {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .game-title {
+    font-size: 14px;
+  }
+
+  footer {
+    flex-direction: column;
+    margin-top: 55px;
+  }
+}
+    
