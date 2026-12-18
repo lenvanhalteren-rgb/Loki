@@ -19,6 +19,14 @@ function createFallback(title) {
   return fallback;
 }
 
+function resolveCover(game) {
+  if (game.thumbnail || game.thumb || game.image || game.cover) {
+    return game.thumbnail || game.thumb || game.image || game.cover;
+  }
+  const rawPath = (game.url || game.path || '').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+  return rawPath ? `${rawPath}/cover.jpg` : null;
+}
+
 function renderGames(list) {
   gamesEl.innerHTML = '';
 
@@ -39,7 +47,7 @@ function renderGames(list) {
   for (const game of list) {
     const title = game.title || formatTitle(game.name || game.path);
     const url = game.url || game.path;
-    const thumbSrc = game.thumbnail || game.thumb || game.image || null;
+    const thumbSrc = resolveCover(game);
 
     const card = document.createElement('a');
     card.className = 'game-card';
