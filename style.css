@@ -14,3 +14,10 @@ main{max-width:1440px;margin:auto;padding:0 clamp(20px,6vw,88px)}
 .message{color:var(--muted);padding:24px 0}.message.error{color:#ffb4a9}.empty{color:var(--muted);grid-column:1/-1;padding:35px 0}
 footer{max-width:1440px;margin:85px auto 0;padding:25px clamp(20px,6vw,88px);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:15px;color:var(--muted);font-size:12px}footer span:first-child{color:var(--green);font-weight:700;letter-spacing:2px}code{color:#d8f6b6}
 @media(max-width:650px){.hero{min-height:300px;margin:24px 0 48px;padding:35px 25px}.hero-art{position:absolute;right:-115px;opacity:.38}.hero h1{font-size:43px}.intro{max-width:90%;font-size:14px}.library-heading{align-items:stretch;flex-direction:column}.search{width:100%}.games-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.game-info{padding:12px}.game-info h3{font-size:14px}.play{width:28px;height:28px}footer{flex-direction:column;margin-top:55px}}
+.game-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  border-radius: 10px;
+}
