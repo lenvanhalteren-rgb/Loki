@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Playground</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #121620;
+      --surface-2: #181d2a;
+      --border: #1f2430;
+      --text: #e6ebf5;
+      --muted: #8c96ab;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    button, select, input {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.08s ease;
+    }
+    button:hover:not(:disabled) { border-color: #384258; background: #202738; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    select, input {
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0 10px;
+    }
+    input:focus, select:focus { outline: 2px solid rgba(56, 189, 248, 0.45); outline-offset: 1px; }
+
+    .app {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 15px; padding: 0 6px; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 999px;
+      background: #4b5563; display: inline-block;
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.wait { background: var(--accent); }
+    .dot.local { background: var(--warn); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .hidden { display: none !important; }
+
+    .room-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .room-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .code-input {
+      width: 108px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.22em;
+      font-weight: 700;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #071018;
+      border-color: transparent;
+      font-weight: 700;
+      padding: 0 14px;
+    }
+    .btn-primary:hover:not(:disabled) { background: #5cc8fa; }
+    .btn-ghost { padding: 0 12px; }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 0 12px;
+    }
+
+    /* Menu */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 599px) {
+      .menu-grid { grid-template-columns: 1fr; }
+    }
+    .game-card {
+      text-align: left;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .game-card-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .game-card-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+
+    /* Game header */
+    .game-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .status { font-size: 14px; font-weight: 600; color: var(--text); }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    /* Tic-Tac-Toe */
+    .ttt-wrap { max-width: 360px; margin: 0 auto; width: 100%; }
+    .ttt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .ttt-cell {
+      aspect-ratio: 1 / 1;
+      font-size: 32px;
+      font-weight: 800;
+      background: var(--surface);
+    }
+    .ttt-cell.x { color: #38bdf8; }
+    .ttt-cell.o { color: #a78bfa; }
+
+    /* 4 Gewinnt */
+    .c4-wrap { max-width: 460px; margin: 0 auto; width: 100%; }
+    .c4-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px;
+      border-radius: 14px;
+      background: #112240;
+      border: 1px solid #1e3a6b;
+      max-height: 390px;
+    }
+    .c4-cell {
+      min-height: 0;
+      aspect-ratio: 1 / 1;
+      border-radius: 999px;
+      background: #0b0d12;
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 0;
+    }
+    .c4-cell.r { background: #ef4444; border-color: #fca5a5; }
+    .c4-cell.y { background: #f59e0b; border-color: #fde68a; }
+
+    /* Schiffe Versenken */
+    .bs-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .bs-boards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 599px) {
+      .bs-boards { grid-template-columns: 1fr; }
+    }
+    .bs-title {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .bs-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 3px;
+      padding: 6px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .bs-cell {
+      min-height: 0;
+      aspect-ratio: 1 / 1;
+      border-radius: 4px;
+      padding: 0;
+      background: #0e1624;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .bs-cell.ship { background: rgba(34, 197, 94, 0.45); border-color: rgba(34, 197, 94, 0.7); }
+    .bs-cell.miss { background: #334155; }
+    .bs-cell.hit { background: #ef4444; border-color: #fca5a5; }
+    .bs-cell.sunk { background: #991b1b; border-color: #f87171; }
+    .curtain {
+      text-align: center;
+      padding: 28px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btnMenu" class="btn-ghost" type="button">Menü</button>
+        <span class="brand">Playground</span>
+      </div>
+      <div class="topbar-right">
+        <span id="roomDot" class="dot" aria-hidden="true"></span>
+        <button id="btnRoomToggle" class="btn-ghost" type="button">Code</button>
+        <button id="btnSound" class="btn-ghost" type="button" aria-label="Ton umschalten">Ton: An</button>
+        <button id="btnResetScores" class="btn-ghost" type="button" title="Punkte zurücksetzen">Scores ↺</button>
+      </div>
+    </header>
+
+    <section id="roomPanel" class="panel hidden" aria-label="5-stelliger Raumcode">
+      <div class="room-row">
+        <div>
+          <div id="roomStatus" class="status">Getrennt</div>
+          <div id="roomRoleHint" class="muted">Kein Raum aktiv</div>
+        </div>
+        <div class="room-controls">
+          <input id="roomCodeInput" class="code-input" type="text" inputmode="numeric" maxlength="5" placeholder="00000" aria-label="5-stelliger Raumcode" />
+          <button id="btnRoomNew" class="btn-ghost" type="button">Neu</button>
+          <button id="btnRoomJoin" class="btn-primary" type="button">Verbinden</button>
+          <button id="btnRoomLeave" class="btn-danger" type="button">Trennen</button>
+        </div>
+      </div>
+    </section>
+
+    <main id="viewMenu" class="menu-grid">
+      <button class="game-card" type="button" data-open="ttt">
+        <div class="game-card-top"><span>Tic-Tac-Toe</span><span class="muted">3×3</span></div>
+        <div class="game-card-meta"><span>X: <strong id="scoreTttX">0</strong></span><span>O: <strong id="scoreTttO">0</strong></span></div>
+      </button>
+      <button class="game-card" type="button" data-open="c4">
+        <div class="game-card-top"><span>4 Gewinnt</span><span class="muted">7×6</span></div>
+        <div class="game-card-meta"><span>Rot: <strong id="scoreC4R">0</strong></span><span>Gelb: <strong id="scoreC4Y">0</strong></span></div>
+      </button>
+      <button class="game-card" type="button" data-open="bs">
+        <div class="game-card-top"><span>Schiffe Versenken</span><span class="muted">10×10</span></div>
+        <div class="game-card-meta"><span>P1: <strong id="scoreBs1">0</strong></span><span>P2: <strong id="scoreBs2">0</strong></span></div>
+      </button>
+    </main>
+
+    <section id="viewTtt" class="panel hidden ttt-wrap">
+      <div class="game-bar">
+        <span id="tttStatus" class="status">X am Zug</span>
+        <div class="room-controls">
+          <select id="tttMode" aria-label="Modus Tic-Tac-Toe">
+            <option value="bot">Bot</option>
+            <option value="local">Lokal</option>
+            <option value="code">Code</option>
+          </select>
+          <button id="tttReset" class="btn-ghost" type="button">Neu</button>
+        </div>
+      </div>
+      <div id="tttGrid" class="ttt-grid"></div>
+    </section>
+
+    <section id="viewC4" class="panel hidden c4-wrap">
+      <div class="game-bar">
+        <span id="c4Status" class="status">Rot am Zug</span>
+        <div class="room-controls">
+          <select id="c4Mode" aria-label="Modus 4 Gewinnt">
+            <option value="bot">Bot</option>
+            <option value="local">Lokal</option>
+            <option value="code">Code</option>
+          </select>
+          <button id="c4Reset" class="btn-ghost" type="button">Neu</button>
+        </div>
+      </div>
+      <div id="c4Grid" class="c4-grid"></div>
+    </section>
+
+    <section id="viewBs" class="panel hidden">
+      <div class="game-bar">
+        <span id="bsStatus" class="status">Setze deine Schiffe (5, 4, 3, 3, 2)</span>
+        <div class="room-controls">
+          <select id="bsMode" aria-label="Modus Schiffe Versenken">
+            <option value="bot">Bot</option>
+            <option value="local">Lokal</option>
+            <option value="code">Code</option>
+          </select>
+          <button id="bsReset" class="btn-ghost" type="button">Neu</button>
+        </div>
+      </div>
+      <div class="bs-controls">
+        <button id="bsRotate" class="btn-ghost" type="button">Drehen: Horizontal</button>
+        <button id="bsRandom" class="btn-ghost" type="button">Zufall</button>
+        <button id="bsReady" class="btn-primary" type="button" disabled>Bereit</button>
+      </div>
+      <div id="bsCurtain" class="curtain hidden">
+        <div id="bsCurtainLabel" class="status">Spielerwechsel</div>
+        <button id="bsCurtainBtn" class="btn-primary" type="button">Sichtschutz lösen</button>
+      </div>
+      <div id="bsBoards" class="bs-boards">
+        <div>
+          <div class="bs-title"><span>Eigenes Feld</span><span id="bsOwnShips">0/5</span></div>
+          <div id="bsOwnGrid" class="bs-grid"></div>
+        </div>
+        <div>
+          <div class="bs-title"><span>Gegnerfeld</span><span id="bsEnemyShips">5/5</span></div>
+          <div id="bsEnemyGrid" class="bs-grid"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- Speicher & Sound ----------
+      const STORAGE_KEY = 'pg_scores_v1';
+      const defaultScores = () => ({
+        ttt: { x: 0, o: 0 },
+        c4: { r: 0, y: 0 },
+        bs: { p1: 0, p2: 0 }
+      });
+      let scores = loadScores();
+      let soundOn = true;
+      let audioCtx = null;
+
+      function loadScores() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (!raw) return defaultScores();
+          return {
+            ttt: { x: Number(raw.ttt?.x) || 0, o: Number(raw.ttt?.o) || 0 },
+            c4: { r: Number(raw.c4?.r) || 0, y: Number(raw.c4?.y) || 0 },
+            bs: { p1: Number(raw.bs?.p1) || 0, p2: Number(raw.bs?.p2) || 0 }
+          };
+        } catch {
+          return defaultScores();
+        }
+      }
+      function saveScores() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(scores)); } catch {}
+      }
+      function renderScores() {
+        document.getElementById('scoreTttX').textContent = scores.ttt.x;
+        document.getElementById('scoreTttO').textContent = scores.ttt.o;
+        document.getElementById('scoreC4R').textContent = scores.c4.r;
+        document.getElementById('scoreC4Y').textContent = scores.c4.y;
+        document.getElementById('scoreBs1').textContent = scores.bs.p1;
+        document.getElementById('scoreBs2').textContent = scores.bs.p2;
+      }
+      function beep(freq) {
+        if (!soundOn) return;
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.frequency.value = freq;
+          gain.gain.value = 0.04;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.07);
+        } catch {}
+      }
+
+      // ---------- Navigation ----------
+      let currentView = 'menu';
+      const views = {
+        menu: document.getElementById('viewMenu'),
+        ttt: document.getElementById('viewTtt'),
+        c4: document.getElementById('viewC4'),
+        bs: document.getElementById('viewBs')
+      };
+      function openView(name) {
+        currentView = name;
+        Object.keys(views).forEach((k) => views[k].classList.toggle('hidden', k !== name));
+      }
+
+      document.getElementById('btnMenu').addEventListener('click', () => openView('menu'));
+      document.getElementById('viewMenu').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-open]');
+        if (!card) return;
+        openView(card.getAttribute('data-open'));
+      });
+      document.getElementById('btnSound').addEventListener('click', (e) => {
+        soundOn = !soundOn;
+        e.currentTarget.textContent = soundOn ? 'Ton: An' : 'Ton: Aus';
+      });
+      document.getElementById('btnResetScores').addEventListener('click', () => {
+        scores = defaultScores();
+        saveScores();
+        renderScores();
+      });
+
+      // ---------- 5-Stelliger Code (BroadcastChannel + WebSocket Relay) ----------
+      const clientId = 'c_' + Math.random().toString(36).slice(2, 9);
+      const RELAYS = [
+        'wss://socketsbay.com/wss/v2/1/demo/',
+        'wss://ws.ifelse.io'
+      ];
+      let roomCode = '';
+      let roomRole = 'none'; // 'host' | 'guest' | 'none'
+      let peerConnected = false;
+      let bc = null;
+      let ws = null;
+      let wsReconnectTimer = null;
+      let heartbeatTimer = null;
+
+      const roomDot = document.getElementById('roomDot');
+      const roomStatus = document.getElementById('roomStatus');
+      const roomRoleHint = document.getElementById('roomRoleHint');
+      const roomCodeInput = document.getElementById('roomCodeInput');
+
+      function setRoomState(text, mode) {
+        roomDot.className = 'dot ' + (mode || '');
+        roomStatus.textContent = roomCode ? `Raum ${roomCode} · ${text}` : text;
+        if (!roomCode) {
+          roomRoleHint.textContent = 'Kein Raum aktiv';
+        } else if (mode === 'local') {
+          roomRoleHint.textContent = `Rolle: ${roomRole === 'host' ? 'Host' : 'Gast'} · Lokal-Fallback`;
+        } else {
+          roomRoleHint.textContent = `Rolle: ${roomRole === 'host' ? 'Host (P1/X/Rot)' : 'Gast (P2/O/Gelb)'}`;
+        }
+      }
+
+      function sendRoom(payload) {
+        if (!roomCode) return;
+        const msg = { code: roomCode, from: clientId, role: roomRole, payload };
+        if (bc) {
+          try { bc.postMessage(msg); } catch {}
+        }
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          try { ws.send(JSON.stringify(msg)); } catch {}
+        }
+      }
+
+      function handleRoomMsg(msg) {
+        if (!msg || msg.code !== roomCode || msg.from === clientId) return;
+        const p = msg.payload;
+        if (!p || !p.type) return;
+        if (p.type === 'hello') {
+          if (roomRole === 'host' && msg.role === 'host') {
+            roomRole = 'guest';
+          }
+          peerConnected = true;
+          setRoomState('Verbunden', 'ok');
+          sendRoom({ type: 'ack' });
+          return;
+        }
+        if (p.type === 'ack') {
+          peerConnected = true;
+          setRoomState('Verbunden', 'ok');
+          return;
+        }
+        peerConnected = true;
+        setRoomState('Verbunden', 'ok');
+        dispatchRemoteGame(p);
+      }
+
+      function leaveRoom() {
+        clearTimeout(wsReconnectTimer);
+        clearInterval(heartbeatTimer);
+        wsReconnectTimer = null;
+        heartbeatTimer = null;
+        if (bc) { try { bc.close(); } catch {} bc = null; }
+        if (ws) { try { ws.close(); } catch {} ws = null; }
+        roomCode = '';
+        roomRole = 'none';
+        peerConnected = false;
+        setRoomState('Getrennt', '');
+      }
+
+      function connectRelay(index) {
+        if (!roomCode) return;
+        const url = RELAYS[index % RELAYS.length];
+        let opened = false;
+        let sock;
+        try {
+          sock = new WebSocket(url);
+        } catch {
+          setRoomState('Lokal-Fallback', 'local');
+          return;
+        }
+        ws = sock;
+        const timeout = setTimeout(() => {
+          if (!opened && sock.readyState !== WebSocket.OPEN) {
+            try { sock.close(); } catch {}
+          }
+        }, 3500);
+
+        sock.onopen = () => {
+          opened = true;
+          clearTimeout(timeout);
+          if (!peerConnected) setRoomState('Warte auf Gegner', 'wait');
+          sendRoom({ type: 'hello' });
+        };
+        sock.onmessage = (ev) => {
+          if (typeof ev.data !== 'string') return;
+          try { handleRoomMsg(JSON.parse(ev.data)); } catch {}
+        };
+        sock.onerror = () => clearTimeout(timeout);
+        sock.onclose = () => {
+          clearTimeout(timeout);
+          if (!roomCode) return;
+          setRoomState(peerConnected ? 'Lokal-Fallback' : 'Warte auf Gegner', peerConnected ? 'local' : 'wait');
+          wsReconnectTimer = setTimeout(() => connectRelay(index + 1), 3000);
+        };
+      }
+
+      function joinRoom(rawCode) {
+        const clean = String(rawCode || '').replace(/\D/g, '').slice(0, 5);
+        roomCodeInput.value = clean;
+        if (clean.length !== 5) {
+          setRoomState('Bitte 5 Ziffern eingeben', '');
+          return;
+        }
+        leaveRoom();
+        roomCode = clean;
+        roomRole = 'host';
+        peerConnected = false;
+
+        if ('BroadcastChannel' in window) {
+          bc = new BroadcastChannel('pg_room_' + clean);
+          bc.onmessage = (e) => handleRoomMsg(e.data);
+        }
+        setRoomState('Warte auf Gegner', 'wait');
+        sendRoom({ type: 'hello' });
+        connectRelay(0);
+        heartbeatTimer = setInterval(() => sendRoom({ type: peerConnected ? 'ack' : 'hello' }), 3500);
+      }
+
+      document.getElementById('btnRoomToggle').addEventListener('click', () => {
+        document.getElementById('roomPanel').classList.toggle('hidden');
+      });
+      document.getElementById('btnRoomNew').addEventListener('click', () => {
+        joinRoom(String(Math.floor(10000 + Math.random() * 90000)));
+      });
+      document.getElementById('btnRoomJoin').addEventListener('click', () => joinRoom(roomCodeInput.value));
+      roomCodeInput.addEventListener('input', () => {
+        roomCodeInput.value = roomCodeInput.value.replace(/\D/g, '').slice(0, 5);
+      });
+      roomCodeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') joinRoom(roomCodeInput.value);
+      });
+      document.getElementById('btnRoomLeave').addEventListener('click', leaveRoom);
+
+      function isMyCodeTurn(p1Mark, p2Mark, currentMark) {
+        if (!roomCode) return true;
+        if (roomRole === 'host') return currentMark === p1Mark;
+        if (roomRole === 'guest') return currentMark === p2Mark;
+        return true;
+      }
+
+      // ---------- 1. Tic-Tac-Toe (Minimax Bot) ----------
+      const TTT_LINES = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      let tttBoard, tttTurn, tttOver;
+
+      function tttWinner(b) {
+        for (const [a, c, d] of TTT_LINES) {
+          if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+        }
+        return b.every(Boolean) ? 'D' : null;
+      }
+      function minimax(b, depth, isMax) {
+        const w = tttWinner(b);
+        if (w === 'O') return 10 - depth;
+        if (w === 'X') return depth - 10;
+        if (w === 'D') return 0;
+        let best = isMax ? -Infinity : Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i]) continue;
+          b[i] = isMax ? 'O' : 'X';
+          const score = minimax(b, depth + 1, !isMax);
+          b[i] = null;
+          best = isMax ? Math.max(best, score) : Math.min(best, score);
+        }
+        return best;
+      }
+      function bestTttBotMove(b) {
+        let bestScore = -Infinity;
+        let move = -1;
+        for (let i = 0; i < 9; i++) {
+          if (b[i]) continue;
+          b[i] = 'O';
+          const s = minimax(b, 0, false);
+          b[i] = null;
+          if (s > bestScore) { bestScore = s; move = i; }
+        }
+        return move;
+      }
+      function renderTtt() {
+        const el = document.getElementById('tttGrid');
+        el.innerHTML = '';
+        tttBoard.forEach((v, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ttt-cell ' + (v ? v.toLowerCase() : '');
+          btn.textContent = v || '';
+          btn.addEventListener('click', () => tttMove(i, false));
+          el.appendChild(btn);
+        });
+      }
+      function tttMove(i, remote) {
+        const mode = document.getElementById('tttMode').value;
+        if (tttOver || tttBoard[i]) return;
+        if (mode === 'code' && !remote && !isMyCodeTurn('X', 'O', tttTurn)) return;
+
+        tttBoard[i] = tttTurn;
+        beep(tttTurn === 'X' ? 520 : 410);
+        if (!remote && mode === 'code') sendRoom({ type: 'ttt_move', index: i });
+
+        const w = tttWinner(tttBoard);
+        if (w) {
+          tttOver = true;
+          if (w === 'X') scores.ttt.x++;
+          else if (w === 'O') scores.ttt.o++;
+          saveScores();
+          renderScores();
+          document.getElementById('tttStatus').textContent = w === 'D' ? 'Unentschieden' : `${w} gewinnt`;
+          renderTtt();
+          return;
+        }
+        tttTurn = tttTurn === 'X' ? 'O' : 'X';
+        document.getElementById('tttStatus').textContent = `${tttTurn} am Zug`;
+        renderTtt();
+
+        if (mode === 'bot' && tttTurn === 'O') {
+          const idx = bestTttBotMove(tttBoard);
+          if (idx >= 0) setTimeout(() => tttMove(idx, true), 140);
+        }
+      }
+      function resetTtt(remote) {
+        tttBoard = Array(9).fill(null);
+        tttTurn = 'X';
+        tttOver = false;
+        document.getElementById('tttStatus').textContent = 'X am Zug';
+        if (!remote && document.getElementById('tttMode').value === 'code') sendRoom({ type: 'ttt_reset' });
+        renderTtt();
+      }
+      document.getElementById('tttReset').addEventListener('click', () => resetTtt(false));
+
+      // ---------- 2. 4 Gewinnt (7x6) ----------
+      let c4Grid, c4Turn, c4Over;
+      function c4DropRow(col) {
+        for (let r = 5; r >= 0; r--) if (!c4Grid[r][col]) return r;
+        return -1;
+      }
+      function c4Winner(g) {
+        const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 7; c++) {
+            const p = g[r][c];
+            if (!p) continue;
+            for (const [dr, dc] of dirs) {
+              let k = 1;
+              while (k < 4 && g[r + dr * k]?.[c + dc * k] === p) k++;
+              if (k === 4) return p;
+            }
+          }
+        }
+        return g[0].every(Boolean) ? 'D' : null;
+      }
+      function pickC4BotCol() {
+        const valid = [0,1,2,3,4,5,6].filter((c) => c4DropRow(c) >= 0);
+        for (const c of valid) {
+          const r = c4DropRow(c);
+          c4Grid[r][c] = 'Y';
+          const win = c4Winner(c4Grid) === 'Y';
+          c4Grid[r][c] = null;
+          if (win) return c;
+        }
+        for (const c of valid) {
+          const r = c4DropRow(c);
+          c4Grid[r][c] = 'R';
+          const block = c4Winner(c4Grid) === 'R';
+          c4Grid[r][c] = null;
+          if (block) return c;
+        }
+        if (valid.includes(3)) return 3;
+        return valid[Math.floor(Math.random() * valid.length)];
+      }
+      function renderC4() {
+        const el = document.getElementById('c4Grid');
+        el.innerHTML = '';
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 7; c++) {
+            const v = c4Grid[r][c];
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'c4-cell ' + (v === 'R' ? 'r' : v === 'Y' ? 'y' : '');
+            btn.setAttribute('aria-label', `Spalte ${c + 1}`);
+            btn.addEventListener('click', () => c4Move(c, false));
+            el.appendChild(btn);
+          }
+        }
+      }
+      function c4Move(col, remote) {
+        const mode = document.getElementById('c4Mode').value;
+        if (c4Over) return;
+        if (mode === 'code' && !remote && !isMyCodeTurn('R', 'Y', c4Turn)) return;
+        const r = c4DropRow(col);
+        if (r < 0) return;
+
+        c4Grid[r][col] = c4Turn;
+        beep(c4Turn === 'R' ? 460 : 590);
+        if (!remote && mode === 'code') sendRoom({ type: 'c4_move', col });
+
+        const w = c4Winner(c4Grid);
+        if (w) {
+          c4Over = true;
+          if (w === 'R') scores.c4.r++;
+          else if (w === 'Y') scores.c4.y++;
+          saveScores();
+          renderScores();
+          document.getElementById('c4Status').textContent = w === 'D' ? 'Unentschieden' : `${w === 'R' ? 'Rot' : 'Gelb'} gewinnt`;
+          renderC4();
+          return;
+        }
+        c4Turn = c4Turn === 'R' ? 'Y' : 'R';
+        document.getElementById('c4Status').textContent = `${c4Turn === 'R' ? 'Rot' : 'Gelb'} am Zug`;
+        renderC4();
+
+        if (mode === 'bot' && c4Turn === 'Y') {
+          const colBot = pickC4BotCol();
+          if (colBot !== undefined) setTimeout(() => c4Move(colBot, true), 160);
+        }
+      }
+      function resetC4(remote) {
+        c4Grid = Array.from({ length: 6 }, () => Array(7).fill(null));
+        c4Turn = 'R';
+        c4Over = false;
+        document.getElementById('c4Status').textContent = 'Rot am Zug';
+        if (!remote && document.getElementById('c4Mode').value === 'code') sendRoom({ type: 'c4_reset' });
+        renderC4();
+      }
+      document.getElementById('c4Reset').addEventListener('click', () => resetC4(false));
+
+      // ---------- 3. Schiffe Versenken (10x10) ----------
+      const SHIPS = [5, 4, 3, 3, 2];
+      let bsPhase, bsHoriz, bsTurn, bsPlayers, bsAiQueue, bsRemoteReady;
+
+      function makeBsPlayer() {
+        return {
+          grid: Array.from({ length: 10 }, () => Array(10).fill(0)),
+          shots: Array.from({ length: 10 }, () => Array(10).fill(0)), // 0=none, 1=miss, 2=hit, 3=sunk
+          ships: []
+        };
+      }
+      function canPlaceShip(p, r, c, len, horiz) {
+        const cells = [];
+        for (let k = 0; k < len; k++) {
+          const nr = horiz ? r : r + k;
+          const nc = horiz ? c + k : c;
+          if (nr < 0 || nr > 9 || nc < 0 || nc > 9 || p.grid[nr][nc]) return null;
+          cells.push([nr, nc]);
+        }
+        return cells;
+      }
+      function randomFleet(p) {
+        const fresh = makeBsPlayer();
+        p.grid = fresh.grid;
+        p.ships = [];
+        for (const len of SHIPS) {
+          let placed = false;
+          let guard = 0;
+          while (!placed && guard++ < 300) {
+            const h = Math.random() < 0.5;
+            const r = Math.floor(Math.random() * 10);
+            const c = Math.floor(Math.random() * 10);
+            const cells = canPlaceShip(p, r, c, len, h);
+            if (cells) {
+              cells.forEach(([nr, nc]) => { p.grid[nr][nc] = 1; });
+              p.ships.push(cells);
+              placed = true;
+            }
+          }
+        }
+      }
+      function markSunkIfNeeded(defPlayer) {
+        for (const ship of defPlayer.ships) {
+          if (ship.every(([r, c]) => defPlayer.shots[r][c] >= 2)) {
+            ship.forEach(([r, c]) => { defPlayer.shots[r][c] = 3; });
+          }
+        }
+      }
+      function aliveShipsCount(player) {
+        return player.ships.filter((s) => !s.every(([r, c]) => player.shots[r][c] === 3)).length;
+      }
+      function resetBs(remote) {
+        bsPhase = 'place';
+        bsHoriz = true;
+        bsTurn = 0;
+        bsAiQueue = [];
+        bsRemoteReady = false;
+        bsPlayers = [makeBsPlayer(), makeBsPlayer()];
+        randomFleet(bsPlayers[1]);
+        document.getElementById('bsCurtain').classList.add('hidden');
+        document.getElementById('bsBoards').classList.remove('hidden');
+        document.getElementById('bsReady').disabled = true;
+        document.getElementById('bsRotate').textContent = 'Drehen: Horizontal';
+        document.getElementById('bsStatus').textContent = 'Setze deine Schiffe (5, 4, 3, 3, 2)';
+        if (!remote && document.getElementById('bsMode').value === 'code') sendRoom({ type: 'bs_reset' });
+        renderBs();
+      }
+      function bsFire(attackerIdx, r, c, remote) {
+        const mode = document.getElementById('bsMode').value;
+        if (bsPhase !== 'battle') return;
+        const defenderIdx = attackerIdx === 0 ? 1 : 0;
+        const def = bsPlayers[defenderIdx];
+        if (def.shots[r][c]) return;
+
+        const isHit = def.grid[r][c] === 1;
+        def.shots[r][c] = isHit ? 2 : 1;
+        markSunkIfNeeded(def);
+        beep(isHit ? 660 : 250);
+
+        if (!remote && mode === 'code') {
+          sendRoom({ type: 'bs_fire', r, c });
+        }
+
+        if (aliveShipsCount(def) === 0) {
+          bsPhase = 'over';
+          if (attackerIdx === 0) scores.bs.p1++;
+          else scores.bs.p2++;
+          saveScores();
+          renderScores();
+          document.getElementById('bsStatus').textContent = attackerIdx === 0 ? 'Sieg!' : 'Niederlage!';
+          renderBs();
+          return;
+        }
+
+        if (mode === 'bot' && attackerIdx === 0) {
+          let target = null;
+          while (bsAiQueue.length) {
+            const [tr, tc] = bsAiQueue.pop();
+            if (!bsPlayers[0].shots[tr][tc]) { target = [tr, tc]; break; }
+          }
+          if (!target) {
+            const free = [];
+            for (let rr = 0; rr < 10; rr++) {
+              for (let cc = 0; cc < 10; cc++) {
+                if (!bsPlayers[0].shots[rr][cc]) free.push([rr, cc]);
+              }
+            }
+            target = free[Math.floor(Math.random() * free.length)];
+          }
+          if (target) {
+            const [ar, ac] = target;
+            const botHit = bsPlayers[0].grid[ar][ac] === 1;
+            bsPlayers[0].shots[ar][ac] = botHit ? 2 : 1;
+            if (botHit) {
+              [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
+                const nr = ar + dr, nc = ac + dc;
+                if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10 && !bsPlayers[0].shots[nr][nc]) {
+                  bsAiQueue.push([nr, nc]);
+                }
+              });
+            }
+            markSunkIfNeeded(bsPlayers[0]);
+            if (aliveShipsCount(bsPlayers[0]) === 0) {
+              bsPhase = 'over';
+              scores.bs.p2++;
+              saveScores();
+              renderScores();
+              document.getElementById('bsStatus').textContent = 'Bot gewinnt!';
+            } else {
+              document.getElementById('bsStatus').textContent = botHit ? 'Bot hat getroffen!' : 'Feuer frei';
+            }
+          }
+        } else if (mode === 'local') {
+          bsTurn = defenderIdx;
+          bsPhase = 'curtain';
+          document.getElementById('bsCurtainLabel').textContent = `Spieler ${bsTurn + 1} ist dran`;
+          document.getElementById('bsCurtain').classList.remove('hidden');
+          document.getElementById('bsBoards').classList.add('hidden');
+        } else if (mode === 'code') {
+          bsTurn = attackerIdx === 0 ? 1 : 0;
+          document.getElementById('bsStatus').textContent = bsTurn === 0 ? 'Dein Schuss' : 'Gegner am Zug';
+        }
+        renderBs();
+      }
+      function renderBs() {
+        const mode = document.getElementById('bsMode').value;
+        const own = bsPlayers[bsTurn];
+        const enemy = bsPlayers[bsTurn === 0 ? 1 : 0];
+        document.getElementById('bsOwnShips').textContent = `${aliveShipsCount(own)}/5`;
+        document.getElementById('bsEnemyShips').textContent = `${aliveShipsCount(enemy)}/5`;
+
+        const ownEl = document.getElementById('bsOwnGrid');
+        const enEl = document.getElementById('bsEnemyGrid');
+        ownEl.innerHTML = '';
+        enEl.innerHTML = '';
+
+        for (let r = 0; r < 10; r++) {
+          for (let c = 0; c < 10; c++) {
+            const oBtn = document.createElement('button');
+            const sh = own.shots[r][c];
+            oBtn.type = 'button';
+            oBtn.className = 'bs-cell ' + (sh === 3 ? 'sunk' : sh === 2 ? 'hit' : sh === 1 ? 'miss' : own.grid[r][c] ? 'ship' : '');
+            oBtn.addEventListener('click', () => {
+              if (bsPhase !== 'place') return;
+              const nextLen = SHIPS[own.ships.length];
+              if (!nextLen) return;
+              const cells = canPlaceShip(own, r, c, nextLen, bsHoriz);
+              if (!cells) return;
+              cells.forEach(([nr, nc]) => { own.grid[nr][nc] = 1; });
+              own.ships.push(cells);
+              document.getElementById('bsReady').disabled = own.ships.length < SHIPS.length;
+              renderBs();
+            });
+            ownEl.appendChild(oBtn);
+
+            const eBtn = document.createElement('button');
+            const esh = enemy.shots[r][c];
+            const myTurnCode = !roomCode || (roomRole === 'host' ? bsTurn === 0 : bsTurn === 1);
+            const canShoot = bsPhase === 'battle' && !esh && (mode !== 'code' || myTurnCode);
+            eBtn.type = 'button';
+            eBtn.className = 'bs-cell ' + (esh === 3 ? 'sunk' : esh === 2 ? 'hit' : esh === 1 ? 'miss' : '');
+            eBtn.disabled = !canShoot;
+            eBtn.addEventListener('click', () => bsFire(0, r, c, false));
+            enEl.appendChild(eBtn);
+          }
+        }
+      }
+
+      document.getElementById('bsRotate').addEventListener('click', (e) => {
+        bsHoriz = !bsHoriz;
+        e.currentTarget.textContent = `Drehen: ${bsHoriz ? 'Horizontal' : 'Vertikal'}`;
+      });
+      document.getElementById('bsRandom').addEventListener('click', () => {
+        randomFleet(bsPlayers[bsTurn]);
+        document.getElementById('bsReady').disabled = false;
+        renderBs();
+      });
+      document.getElementById('bsReady').addEventListener('click', () => {
+        const mode = document.getElementById('bsMode').value;
+        if (mode === 'code') {
+          sendRoom({ type: 'bs_fleet', ships: bsPlayers[0].ships });
+          bsPhase = bsRemoteReady ? 'battle' : 'wait_ready';
+          bsTurn = roomRole === 'host' ? 0 : 1;
+          document.getElementById('bsStatus').textContent = bsPhase === 'battle'
+            ? (bsTurn === 0 ? 'Dein Schuss' : 'Gegner am Zug')
+            : 'Warte auf Gegner-Flotte...';
+        } else {
+          bsPhase = 'battle';
+          document.getElementById('bsStatus').textContent = 'Feuer frei!';
+        }
+        renderBs();
+      });
+      document.getElementById('bsCurtainBtn').addEventListener('click', () => {
+        bsPhase = 'battle';
+        document.getElementById('bsCurtain').classList.add('hidden');
+        document.getElementById('bsBoards').classList.remove('hidden');
+        document.getElementById('bsStatus').textContent = `Spieler ${bsTurn + 1} – Feuer frei!`;
+        renderBs();
+      });
+      document.getElementById('bsReset').addEventListener('click', () => resetBs(false));
+
+      // ---------- Remote Dispatch ----------
+      function dispatchRemoteGame(p) {
+        if (p.type.startsWith('ttt_')) {
+          document.getElementById('tttMode').value = 'code';
+          openView('ttt');
+          if (p.type === 'ttt_move') tttMove(p.index, true);
+          if (p.type === 'ttt_reset') resetTtt(true);
+        } else if (p.type.startsWith('c4_')) {
+          document.getElementById('c4Mode').value = 'code';
+          openView('c4');
+          if (p.type === 'c4_move') c4Move(p.col, true);
+          if (p.type === 'c4_reset') resetC4(true);
+        } else if (p.type.startsWith('bs_')) {
+          document.getElementById('bsMode').value = 'code';
+          openView('bs');
+          if (p.type === 'bs_reset') {
+            resetBs(true);
+          } else if (p.type === 'bs_fleet') {
+            const enemy = makeBsPlayer();
+            (p.ships || []).forEach((cells) => {
+              cells.forEach(([r, c]) => { enemy.grid[r][c] = 1; });
+              enemy.ships.push(cells);
+            });
+            bsPlayers[1] = enemy;
+            bsRemoteReady = true;
+            if (bsPhase === 'wait_ready') {
+              bsPhase = 'battle';
+              bsTurn = roomRole === 'host' ? 0 : 1;
+              document.getElementById('bsStatus').textContent = bsTurn === 0 ? 'Dein Schuss' : 'Gegner am Zug';
+            }
+            renderBs();
+          } else if (p.type === 'bs_fire') {
+            bsFire(1, p.r, p.c, true);
+          }
+        }
+      }
+
+      // ---------- Init ----------
+      resetTtt(true);
+      resetC4(true);
+      resetBs(true);
+      renderScores();
+      openView('menu');
+    })();
+  </script>
+</body>
+</html>
