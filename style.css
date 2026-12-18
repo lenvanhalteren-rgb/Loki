@@ -1,128 +1,99 @@
-<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>gamehub by len</title>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
-    :root{color-scheme:dark;--bg:#101114;--panel:#191b20;--muted:#9a9da8;--green:#b7f36b;--line:#292c33}
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:#f5f6f7;font-family:'DM Sans',sans-serif;min-height:100vh}
-    .topbar{height:76px;padding:0 clamp(20px,6vw,88px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-    .brand{text-decoration:none;color:#fff;font:700 21px 'Space Grotesk';display:flex;align-items:center;gap:11px}
-    .brand-mark{display:grid;place-items:center;background:var(--green);color:#111;width:32px;height:32px;border-radius:10px}
-    .status{color:var(--muted);font-size:13px}
-    .status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:8px}
-    main{max-width:1440px;margin:auto;padding:0 clamp(20px,6vw,88px)}
+const gamesEl = document.getElementById('games');
+const messageEl = document.getElementById('message');
+const searchEl = document.getElementById('search');
+const countEl = document.getElementById('game-count');
 
-    .hub-header{margin:32px 0 40px;padding:24px 32px;border:1px solid #2b3030;border-radius:18px;background:radial-gradient(ellipse at 85% 50%,#29402b 0,transparent 45%),linear-gradient(115deg,#1c2020,#15171a);display:flex;align-items:center;justify-content:center;text-align:center}
-    .hub-header h1{margin:0;font:700 clamp(26px,3.2vw,38px)/1.1 'Space Grotesk';letter-spacing:-1px;color:#fff}
-    .hub-header h1 span{color:var(--green)}
+let allGames = [];
 
-    .library-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:24px}
-    .library-heading h2{font:700 28px 'Space Grotesk';margin:0}
-    .library-heading h2 span{font:500 14px 'DM Sans';color:var(--muted);vertical-align:middle;margin-left:8px}
-    .search{width:min(300px,100%);height:44px;background:#1a1c21;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;padding:0 14px;gap:10px;color:var(--muted)}
-    .search span{font-size:18px}
-    .search input{background:none;border:0;outline:0;color:#fff;width:100%;font:14px 'DM Sans'}
+function formatTitle(rawName = '') {
+  return rawName
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim();
+}
 
-    .games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px}
-    .game-card{background:var(--panel);border:1px solid #292c33;border-radius:16px;padding:12px;overflow:hidden;text-decoration:none;color:#fff;transition:transform .18s,border-color .18s;display:flex;flex-direction:column;align-items:center;gap:12px}
-    .game-card:hover{transform:translateY(-4px);border-color:#9bd85c}
+function createFallback(title) {
+  const fallback = document.createElement('div');
+  fallback.className = 'cover-fallback';
+  fallback.textContent = (title[0] || '?').toUpperCase();
+  return fallback;
+}
 
-    .cover-wrap{width:100%;aspect-ratio:1/1;background:#24282b;border-radius:12px;overflow:hidden;position:relative;flex-shrink:0}
-    .cover-wrap img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .28s}
-    .game-card:hover .cover-wrap img{transform:scale(1.04)}
-    .cover-fallback{width:100%;height:100%;display:grid;place-items:center;background:radial-gradient(circle at 70% 20%,#3b5a35,#20252a 65%);font:700 40px 'Space Grotesk';color:var(--green)}
+function renderGames(list) {
+  gamesEl.innerHTML = '';
 
-    .game-info{width:100%;padding:2px 4px 4px;display:flex;align-items:center;justify-content:center}
-    .game-info h3{margin:0;width:100%;font:600 15px/1.3 'Space Grotesk';text-align:center;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  if (countEl) {
+    countEl.textContent = list.length ? `${list.length}` : '';
+  }
 
-    .empty{color:var(--muted);grid-column:1/-1;padding:35px 0;text-align:center}
-    footer{max-width:1440px;margin:80px auto 0;padding:25px clamp(20px,6vw,88px);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:15px;color:var(--muted);font-size:12px}
-    footer span:first-child{color:var(--green);font-weight:700;letter-spacing:2px}
+  if (!list.length) {
+    messageEl.textContent = allGames.length
+      ? 'Kein passendes Spiel gefunden.'
+      : 'Noch keine Spiele in games.json gefunden.';
+    messageEl.style.display = 'block';
+    return;
+  }
 
-    @media(max-width:650px){
-      .hub-header{margin:20px 0 28px;padding:18px 20px}
-      .library-heading{align-items:stretch;flex-direction:column}
-      .search{width:100%}
-      .games-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-      .game-card{padding:10px;gap:10px}
-      .game-info h3{font-size:14px}
-      footer{flex-direction:column;margin-top:55px}
-    }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="#">
-      <span class="brand-mark">G</span>
-      gamehub
-    </a>
-    <div class="status"><i></i>online</div>
-  </header>
+  messageEl.style.display = 'none';
 
-  <main>
-    <section class="hub-header">
-      <h1>gamehub <span>by len</span></h1>
-    </section>
+  for (const game of list) {
+    const title = game.title || formatTitle(game.name || game.path);
+    const url = game.url || game.path;
+    const thumbSrc = game.thumbnail || game.thumb || game.image || null;
 
-    <section class="library-heading">
-      <h2>Spiele <span id="gameCount">0</span></h2>
-      <label class="search">
-        <span>⌕</span>
-        <input id="searchInput" type="search" placeholder="Spiel suchen…" autocomplete="off" />
-      </label>
-    </section>
+    const card = document.createElement('a');
+    card.className = 'game-card';
+    card.href = url;
 
-    <section class="games-grid" id="gamesGrid"></section>
-  </main>
-
-  <footer>
-    <span>GAMEHUB BY LEN</span>
-    <span>Quadratische cover.jpg-Kacheln</span>
-  </footer>
-
-  <script>
-    const games = [
-      { title: "Bombe Weitergeben", url: "./bombe_weitergeben.html", cover: "./bombe/cover.jpg" },
-      { title: "Himmelsaufstieg 3D", url: "./himmelsaufstieg/index.html", cover: "./himmelsaufstieg/cover.jpg" },
-      { title: "Ice Climber", url: "./ice-climber/index.html", cover: "./ice-climber/cover.jpg" }
-    ];
-
-    const grid = document.getElementById("gamesGrid");
-    const countEl = document.getElementById("gameCount");
-    const searchInput = document.getElementById("searchInput");
-
-    function render(filter = "") {
-      const q = filter.trim().toLowerCase();
-      const filtered = games.filter(g => g.title.toLowerCase().includes(q));
-      countEl.textContent = filtered.length;
-
-      if (!filtered.length) {
-        grid.innerHTML = `<div class="empty">Kein Spiel gefunden.</div>`;
-        return;
-      }
-
-      grid.innerHTML = filtered.map(g => {
-        const initial = (g.title[0] || "?").toUpperCase();
-        return `
-          <a class="game-card" href="${g.url}">
-            <div class="cover-wrap">
-              <img src="${g.cover}" alt="${g.title}" loading="lazy"
-                   onerror="this.parentElement.innerHTML='<div class=&quot;cover-fallback&quot;>${initial}</div>'" />
-            </div>
-            <div class="game-info">
-              <h3>${g.title}</h3>
-            </div>
-          </a>
-        `;
-      }).join("");
+    if (thumbSrc) {
+      const img = document.createElement('img');
+      img.className = 'game-thumb';
+      img.src = thumbSrc;
+      img.alt = title;
+      img.loading = 'lazy';
+      img.onerror = () => img.replaceWith(createFallback(title));
+      card.appendChild(img);
+    } else {
+      card.appendChild(createFallback(title));
     }
 
-    searchInput.addEventListener("input", e => render(e.target.value));
-    render();
-  </script>
-</body>
-</html>
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'game-title';
+    nameSpan.textContent = title;
+
+    card.appendChild(nameSpan);
+    gamesEl.appendChild(card);
+  }
+}
+
+async function init() {
+  try {
+    const res = await fetch('./games.json', { cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    allGames = Array.isArray(data) ? data : (data.games || []);
+    renderGames(allGames);
+  } catch (err) {
+    messageEl.textContent =
+      'Spieleliste konnte nicht geladen werden. Prüfe, ob games.json existiert und die GitHub Action durchgelaufen ist.';
+    messageEl.style.display = 'block';
+  }
+}
+
+searchEl?.addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) {
+    renderGames(allGames);
+    return;
+  }
+  const filtered = allGames.filter((game) => {
+    const title = (game.title || formatTitle(game.name || game.path || '')).toLowerCase();
+    return title.includes(q);
+  });
+  renderGames(filtered);
+});
+
+init();
