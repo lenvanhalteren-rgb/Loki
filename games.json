@@ -1,10 +1,5 @@
 [
   {
-    "name": "Achtung bombe",
-    "path": "games/Achtung bombe/index.html",
-    "thumbnail": "games/Achtung bombe/cover.jpg"
-  },
-  {
     "name": "DuckThrow",
     "path": "games/DuckThrow/index.html",
     "thumbnail": "games/DuckThrow/cover.jpg"
