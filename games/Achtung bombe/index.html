@@ -3,74 +3,55 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bombe</title>
+  <title>Bombe weitergeben</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    html, body { width: 100vw; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #9ec8cf; color: #0b192c; -webkit-user-select: none; user-select: none; }
-    .hidden { display: none !important; }
+    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    html, body {
+      width: 100vw; height: 100dvh; overflow: hidden; overscroll-behavior: none;
+      background: linear-gradient(135deg, #d8eefc 0%, #e3f2fd 50%, #cfe8fa 100%);
+      color: #0a2463; -webkit-user-select: none; user-select: none;
+    }
+    .card {
+      background: #ffffff;
+      border: 2px solid rgba(10, 36, 99, 0.14);
+      box-shadow: 0 12px 32px rgba(10, 36, 99, 0.1);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #0a2463 0%, #1d4ed8 100%);
+      color: #fff;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(10, 36, 99, 0.25); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    #muteBtn { position: fixed; top: 12px; right: 12px; z-index: 60; width: 34px; height: 34px; border: 1.5px solid #0b192c; background: transparent; color: #0b192c; font-size: 15px; cursor: pointer; }
-    #toastContainer { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); z-index: 95; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
-    .toast { background: #0b192c; color: #fff; padding: 7px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-    .toast.error { background: #b91c1c; }
-    .toast.success { background: #15803d; }
-
-    /* Minimalistisches Menü & Lobby (fix 100dvh, kein Scrollen) */
-    .menu-screen { width: 100vw; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 14px; }
-    .menu-box { width: 100%; max-width: 310px; display: flex; flex-direction: column; gap: 10px; }
-    .menu-title { font-size: 20px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; text-align: center; margin-bottom: 4px; }
-    .line-input { width: 100%; height: 42px; background: transparent; border: none; border-bottom: 2px solid #0b192c; color: #0b192c; font-size: 16px; font-weight: 700; outline: none; padding: 0 4px; }
-    .line-input.code { text-align: center; text-transform: uppercase; letter-spacing: 0.25em; }
-    .m-btn { height: 42px; border: 2px solid #0b192c; background: transparent; color: #0b192c; font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
-    .m-btn.primary { background: #0b192c; color: #9ec8cf; }
-    .m-btn.active { background: #0b192c; color: #fff; }
-    .m-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .row-join { display: flex; gap: 8px; align-items: stretch; }
-    .row-join .line-input { flex: 1; }
-    .row-join .m-btn { width: 84px; }
-    .status-txt { min-height: 16px; font-size: 12px; font-weight: 700; text-align: center; opacity: 0.75; }
-
-    .code-line { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #0b192c; padding-bottom: 6px; }
-    .code-val { font-size: 26px; font-weight: 900; letter-spacing: 0.2em; }
-    .link-btn { background: none; border: none; font-size: 11px; font-weight: 800; text-transform: uppercase; text-decoration: underline; cursor: pointer; color: #0b192c; }
-    .lobby-names { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; max-height: 84px; overflow: hidden; font-size: 14px; font-weight: 800; }
-    .lobby-names span.host::after { content: " *"; color: #dc2626; }
-
-    /* Spielfeld */
-    #viewGame { position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #9ec8cf; overflow: hidden; }
-    #dangerOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 15; background: radial-gradient(circle, rgba(220,38,38,0.06) 25%, rgba(220,38,38,0.75) 100%); opacity: 0; }
+    #dangerOverlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 15;
+      background: radial-gradient(circle, rgba(220,38,38,0.05) 28%, rgba(220,38,38,0.75) 100%);
+      opacity: 0;
+    }
     #dangerOverlay.active { animation: dangerPulse 0.75s ease-in-out infinite; }
-    @keyframes dangerPulse { 0%, 100% { opacity: 0.22; } 50% { opacity: 0.9; } }
+    @keyframes dangerPulse { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.88; } }
 
-    #arena { position: relative; width: 100%; height: 100%; z-index: 10; }
-    .player-slot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; width: 96px; }
-    .player-slot.eliminated { opacity: 0.2; filter: grayscale(1); }
-    .player-icon { width: clamp(46px, 10vw, 76px); height: clamp(46px, 10vw, 76px); display: block; transition: transform 0.2s; }
-    .player-icon path { fill: #000; transition: fill 0.2s; }
+    .player-slot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; width: 100px; }
+    .player-slot.eliminated { opacity: 0.25; filter: grayscale(1); }
+    .player-icon { width: clamp(48px, 10vw, 78px); height: clamp(48px, 10vw, 78px); transition: transform 0.2s; }
+    .player-icon path { fill: #0a2463; transition: fill 0.2s; }
     .player-slot.has-bomb .player-icon path { fill: #dc2626; }
     .player-slot.has-bomb .player-icon { transform: scale(1.14); filter: drop-shadow(0 0 12px rgba(220,38,38,0.75)); }
     .player-slot.has-bomb .player-name { color: #dc2626; }
-    .player-name { margin-top: 3px; font-size: clamp(12px, 2.5vw, 17px); font-weight: 800; color: #0b192c; max-width: 105px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .player-name { margin-top: 4px; font-size: clamp(12px, 2.5vw, 17px); font-weight: 800; color: #0a2463; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    #centerBombWrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 25; display: flex; flex-direction: column; align-items: center; }
-    #bombEmoji { font-size: clamp(6rem, 20vw, 10rem); line-height: 1; touch-action: none; cursor: grab; will-change: transform; animation: bombSlow 1.1s ease-in-out infinite; }
+    #bombEmoji { font-size: clamp(6.5rem, 21vw, 10.5rem); line-height: 1; touch-action: none; cursor: grab; display: inline-block; will-change: transform; animation: bombSlow 1.1s ease-in-out infinite; }
     #bombEmoji.urgent { animation: bombFast 0.3s ease-in-out infinite; }
     #bombEmoji.dragging { cursor: grabbing; animation: none !important; transition: none !important; }
     #bombEmoji.fly-out { animation: none !important; transition: transform 0.28s ease-out, opacity 0.28s ease-out; }
     @keyframes bombSlow { 0%, 100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.1) rotate(4deg); } }
     @keyframes bombFast { 0%, 100% { transform: scale(1) rotate(-9deg); filter: drop-shadow(0 0 18px rgba(220,38,38,0.85)); } 50% { transform: scale(1.24) rotate(9deg); filter: drop-shadow(0 0 32px rgba(220,38,38,1)); } }
-
-    #quizModal { position: fixed; inset: 0; z-index: 45; background: rgba(11,25,44,0.65); display: flex; align-items: center; justify-content: center; padding: 16px; }
-    #quizModalCard { width: 100%; max-width: 400px; background: #9ec8cf; border: 2px solid #0b192c; padding: 18px; }
-    .quiz-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
-    #quizPenaltyBadge { color: #dc2626; }
-    #quizQuestionText { font-size: 17px; font-weight: 900; margin-bottom: 12px; line-height: 1.25; }
-    #quizOptionsGrid { display: flex; flex-direction: column; gap: 6px; }
-    .quiz-opt { text-align: left; padding: 10px 12px; border: 2px solid #0b192c; background: transparent; color: #0b192c; font-size: 14px; font-weight: 800; cursor: pointer; }
-    .quiz-opt:hover:not(:disabled) { background: #0b192c; color: #9ec8cf; }
-    .quiz-opt:disabled { opacity: 0.45; }
 
     #explosionOverlay { position: fixed; inset: 0; z-index: 70; pointer-events: none; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #ffedd5; }
     #explosionRing { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #facc15 28%, #f97316 58%, #dc2626 82%, #7f1d1d 100%); animation: boomExpand 0.95s cubic-bezier(0.12, 0.85, 0.25, 1) forwards; }
@@ -81,70 +62,90 @@
     #blackoutScreen { position: fixed; inset: 0; z-index: 75; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
     #blackoutScreen.active { opacity: 1; pointer-events: auto; }
 
-    #statsOverlay { position: fixed; inset: 0; z-index: 80; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; padding: 20px; overflow: hidden; }
-    .stats-card { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; }
-    .stats-title { font-size: 20px; font-weight: 900; text-transform: uppercase; text-align: center; }
-    .stats-sub { font-size: 12px; font-weight: 800; color: #f87171; text-align: center; }
-    .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #262626; font-size: 13px; }
-    .stat-label { color: #a3a3a3; }
-    .stat-value { font-weight: 800; }
-    .stats-card .m-btn { border-color: #fff; color: #fff; }
-    .stats-card .m-btn.primary { background: #fff; color: #000; }
-
     @keyframes screenShake { 0%, 100% { transform: translate(0,0); } 20% { transform: translate(-10px,8px); } 40% { transform: translate(10px,-8px); } 60% { transform: translate(-8px,-6px); } 80% { transform: translate(8px,6px); } }
     .shake-screen { animation: screenShake 0.45s ease-in-out; }
   </style>
 </head>
-<body>
-  <button id="muteBtn" title="Ton">🔊</button>
-  <div id="toastContainer"></div>
+<body class="w-screen h-[100dvh] overflow-hidden flex flex-col">
 
-  <main id="viewHome" class="menu-screen">
-    <div class="menu-box">
-      <div class="menu-title">Bombe</div>
-      <input id="playerNameInput" class="line-input" type="text" maxlength="14" placeholder="Name" />
-      <button id="createRoomBtn" class="m-btn primary">Raum erstellen</button>
-      <div class="row-join">
-        <input id="joinCodeInput" class="line-input code" type="text" maxlength="5" placeholder="CODE" />
-        <button id="joinRoomBtn" class="m-btn">Rein</button>
-      </div>
-      <div id="connectionStatus" class="status-txt"></div>
-    </div>
-  </main>
+  <button id="muteBtn" class="fixed top-4 right-4 z-50 w-10 h-10 rounded-full bg-white border border-[#0a2463]/20 text-[#0a2463] text-lg shadow">🔊</button>
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-[95] flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
 
-  <main id="viewLobby" class="menu-screen hidden">
-    <div class="menu-box">
-      <div class="code-line">
-        <span id="lobbyRoomCode" class="code-val">-----</span>
-        <button id="lobbyCopyBtn" class="link-btn">Kopieren</button>
+  <!-- 1. STARTSEITE -->
+  <main id="viewHome" class="w-full h-full flex items-center justify-center p-4">
+    <section class="w-full max-w-md card rounded-3xl p-6 sm:p-8">
+      <div class="text-center mb-5">
+        <div class="text-5xl mb-2 select-none">💣</div>
+        <h1 class="text-2xl sm:text-3xl font-black text-[#0a2463]">Bombe weitergeben</h1>
+        <p class="text-xs font-semibold text-[#1e3a8a]/80 mt-1">P2P Cross-Play · bis zu 10 Spieler</p>
       </div>
-      <div class="row-2">
-        <button id="modeNormalBtn" class="m-btn active">Normal</button>
-        <button id="modeHardBtn" class="m-btn">Quiz</button>
-      </div>
-      <div id="lobbyPlayersList" class="lobby-names"></div>
-      <div class="row-2">
-        <button id="startGameBtn" class="m-btn primary">Start</button>
-        <button id="leaveLobbyBtn" class="m-btn">Raus</button>
-      </div>
-    </div>
-  </main>
-
-  <section id="viewGame" class="hidden">
-    <div id="dangerOverlay"></div>
-    <div id="arena"></div>
-    <div id="centerBombWrap" class="hidden">
-      <span id="bombEmoji">💣</span>
-    </div>
-
-    <div id="quizModal" class="hidden">
-      <div id="quizModalCard">
-        <div class="quiz-top">
-          <span>Quiz</span>
-          <span id="quizPenaltyBadge" class="hidden">2s</span>
+      <div class="space-y-3.5">
+        <div>
+          <label for="playerNameInput" class="block text-sm font-bold text-[#0a2463] mb-1">Dein Name</label>
+          <input id="playerNameInput" type="text" maxlength="14" placeholder="z. B. David" class="w-full px-4 py-2.5 rounded-2xl border-2 border-[#0a2463]/20 bg-white text-[#0a2463] font-bold focus:outline-none focus:border-[#0a2463]" />
         </div>
-        <div id="quizQuestionText"></div>
-        <div id="quizOptionsGrid"></div>
+        <button id="createRoomBtn" class="w-full btn-primary py-3 rounded-2xl font-extrabold text-base shadow-md">🚀 Raum erstellen (Host)</button>
+        <div class="flex gap-2">
+          <input id="joinCodeInput" type="text" maxlength="5" placeholder="CODE" class="flex-1 px-4 py-2.5 rounded-2xl border-2 border-[#0a2463]/20 bg-white text-[#0a2463] font-black text-center uppercase tracking-[0.2em] focus:outline-none focus:border-[#0a2463]" />
+          <button id="joinRoomBtn" class="px-5 py-2.5 rounded-2xl bg-[#dbeafe] hover:bg-[#bfdbfe] border-2 border-[#0a2463]/20 text-[#0a2463] font-extrabold">Beitreten</button>
+        </div>
+        <p id="connectionStatus" class="text-center text-xs font-bold text-[#1e40af] min-h-[16px]"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 2. LOBBY -->
+  <main id="viewLobby" class="hidden w-full h-full flex items-center justify-center p-4">
+    <section class="w-full max-w-lg card rounded-3xl p-6 sm:p-7">
+      <div class="flex items-center justify-between gap-3 pb-4 border-b border-[#0a2463]/10">
+        <div>
+          <p class="text-[11px] font-extrabold uppercase tracking-widest text-[#1e40af]">Invite-Code</p>
+          <div class="flex items-center gap-2.5 mt-0.5">
+            <span id="lobbyRoomCode" class="text-3xl font-black tracking-[0.18em] text-[#0a2463] select-all">-----</span>
+            <button id="lobbyCopyBtn" class="px-3 py-1 rounded-xl bg-[#0a2463] text-white text-xs font-bold">📋 Kopieren</button>
+          </div>
+        </div>
+        <span class="px-3.5 py-1 rounded-full bg-[#dbeafe] border border-[#0a2463]/15 font-black text-[#0a2463] text-xs">Spieler: <span id="lobbyPlayerCount">1</span>/10</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 mt-4">
+        <button id="modeNormalBtn" class="text-left p-3 rounded-2xl border-2 border-[#0a2463] bg-[#dbeafe]">
+          <div class="font-black text-[#0a2463] text-sm">⚡ Normal</div>
+          <p class="text-[11px] text-[#1e3a8a] font-medium">Sofort wegswipen</p>
+        </button>
+        <button id="modeHardBtn" class="text-left p-3 rounded-2xl border-2 border-[#0a2463]/15 bg-white">
+          <div class="font-black text-[#0a2463] text-sm">🧠 Hard (Quiz)</div>
+          <p class="text-[11px] text-[#1e3a8a] font-medium">1 von 100 Fragen</p>
+        </button>
+      </div>
+      <div class="mt-4">
+        <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-[#0a2463]/70 mb-1.5">Verbundene Spieler</h3>
+        <div id="lobbyPlayersList" class="grid grid-cols-2 gap-1.5 max-h-36 overflow-hidden"></div>
+      </div>
+      <div class="mt-5 flex gap-2.5">
+        <button id="startGameBtn" class="flex-1 btn-primary py-3 rounded-2xl font-black text-base">🎮 Spiel starten</button>
+        <button id="leaveLobbyBtn" class="px-5 py-3 rounded-2xl bg-[#f1f5f9] border-2 border-[#0a2463]/15 text-[#0a2463] font-bold">Verlassen</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 3. SPIELFELD -->
+  <section id="viewGame" class="hidden fixed inset-0 w-screen h-[100dvh] overflow-hidden">
+    <div id="dangerOverlay"></div>
+    <div id="arena" class="relative w-full h-full z-10"></div>
+
+    <div id="centerBombWrap" class="hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center">
+      <span id="bombEmoji">💣</span>
+      <span class="mt-2 px-3 py-1 rounded-full bg-white/90 border border-[#0a2463]/20 text-xs font-extrabold text-[#0a2463]">Wegswipen!</span>
+    </div>
+
+    <div id="quizModal" class="hidden fixed inset-0 z-40 bg-[#0a2463]/35 flex items-center justify-center p-4">
+      <div id="quizModalCard" class="w-full max-w-md card rounded-3xl p-6">
+        <div class="flex items-center justify-between mb-2">
+          <span class="px-3 py-1 rounded-full bg-[#0a2463] text-white text-xs font-black uppercase">Quiz</span>
+          <span id="quizPenaltyBadge" class="hidden px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-xs font-black">Falsch! 2s</span>
+        </div>
+        <h3 id="quizQuestionText" class="text-lg font-black text-[#0a2463] mb-3"></h3>
+        <div id="quizOptionsGrid" class="grid grid-cols-1 gap-2"></div>
       </div>
     </div>
 
@@ -154,14 +155,14 @@
     </div>
     <div id="blackoutScreen"></div>
 
-    <div id="statsOverlay" class="hidden">
-      <div class="stats-card">
-        <div id="statsTitle" class="stats-title">Runde vorbei</div>
-        <div id="statsSubtitle" class="stats-sub"></div>
-        <div id="statsList"></div>
-        <div class="row-2">
-          <button id="statsNextBtn" class="m-btn primary">Weiter</button>
-          <button id="statsLobbyBtn" class="m-btn">Lobby</button>
+    <div id="statsOverlay" class="hidden fixed inset-0 z-[80] bg-black text-white flex items-center justify-center p-4">
+      <div class="w-full max-w-md rounded-3xl bg-[#111622] border border-white/15 p-6">
+        <h2 id="statsTitle" class="text-2xl font-black text-center">Runde vorbei</h2>
+        <p id="statsSubtitle" class="text-center text-red-400 font-bold text-sm mt-1 mb-4"></p>
+        <div id="statsList" class="divide-y divide-white/10 text-sm"></div>
+        <div class="mt-5 flex gap-2.5">
+          <button id="statsNextBtn" class="flex-1 btn-primary py-3 rounded-2xl font-black">Weiter</button>
+          <button id="statsLobbyBtn" class="px-5 py-3 rounded-2xl bg-white/10 text-white font-bold">Lobby</button>
         </div>
       </div>
     </div>
@@ -322,11 +323,13 @@
 
     function showToast(msg, type = 'info') {
       const c = document.getElementById('toastContainer'), el = document.createElement('div');
-      el.className = `toast ${type}`; el.textContent = msg; c.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2000);
+      const cls = type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-[#0a2463]';
+      el.className = `${cls} text-white px-4 py-2 rounded-2xl text-sm font-bold text-center shadow-lg`;
+      el.textContent = msg; c.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
     }
     function generateRoomCode() { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({ length: 5 }, () => ch[Math.floor(Math.random() * ch.length)]).join(''); }
-    function copyText(t) { navigator.clipboard?.writeText(t).then(() => showToast('Kopiert', 'success')).catch(() => showToast(t, 'info')); }
+    function copyText(t) { navigator.clipboard?.writeText(t).then(() => showToast('Code kopiert!', 'success')).catch(() => showToast(t, 'info')); }
     function sendSafe(conn, p) { if (!conn || !conn.open) return false; try { conn.send(p); return true; } catch { return false; } }
     function broadcastState(extraEvent = null) {
       if (!isHost) return;
@@ -379,7 +382,7 @@
       if (!isHost) return;
       if (resetAll) state.players.forEach(p => { p.alive = true; });
       const alive = state.players.filter(p => p.alive);
-      if (alive.length < 2) return showToast('Min. 2 Spieler', 'error');
+      if (alive.length < 2) return showToast('Mindestens 2 Spieler nötig', 'error');
       state.holderId = alive[Math.floor(Math.random() * alive.length)].id;
       state.phase = 'playing'; state.lastEliminatedName = ''; state.winnerName = ''; state.urgent = false; state.stats = null;
       initRoundStats(); startBombTimers(); broadcastState();
@@ -403,15 +406,15 @@
     }
     function createRoom() {
       myName = document.getElementById('playerNameInput').value.trim();
-      if (!myName) return showToast('Name fehlt', 'error');
-      Sound.ensure(); setConnectionStatus('…'); setEntryDisabled(true); isHost = true; hostRetryCount = 0;
+      if (!myName) return showToast('Bitte Namen eingeben', 'error');
+      Sound.ensure(); setConnectionStatus('Raum wird erstellt …'); setEntryDisabled(true); isHost = true; hostRetryCount = 0;
       const tryHost = () => {
         roomCode = generateRoomCode(); if (peer) try { peer.destroy(); } catch {}
         peer = new Peer(PEER_PREFIX + roomCode, PEER_CONFIG);
         peer.on('open', id => { myId = id; state.phase = 'lobby'; state.players = [{ id: myId, name: myName, alive: true, isHost: true }]; setConnectionStatus(''); setEntryDisabled(false); render(); });
         peer.on('connection', bindHostConnection);
         peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
-        peer.on('error', err => { if (err.type === 'unavailable-id' && hostRetryCount < 4) { hostRetryCount++; tryHost(); return; } setConnectionStatus(''); setEntryDisabled(false); showToast(err.type, 'error'); });
+        peer.on('error', err => { if (err.type === 'unavailable-id' && hostRetryCount < 4) { hostRetryCount++; tryHost(); return; } setConnectionStatus(''); setEntryDisabled(false); showToast('Fehler: ' + err.type, 'error'); });
       };
       tryHost();
     }
@@ -419,7 +422,7 @@
       if (!d?.type) return; clientConns.set(conn.peer, conn);
       if (d.type === 'join') {
         const ex = state.players.find(p => p.id === conn.peer);
-        if (!ex && state.players.length >= MAX_PLAYERS) { sendSafe(conn, { type: 'error', msg: 'Voll' }); setTimeout(() => conn.close(), 200); return; }
+        if (!ex && state.players.length >= MAX_PLAYERS) { sendSafe(conn, { type: 'error', msg: 'Raum ist voll' }); setTimeout(() => conn.close(), 200); return; }
         if (!ex) state.players.push({ id: conn.peer, name: String(d.name || 'Spieler').slice(0, 14), alive: true, isHost: false });
         broadcastState();
       } else if (d.type === 'pass' && state.phase === 'playing' && conn.peer === state.holderId) passBombTo(d.targetId);
@@ -437,9 +440,9 @@
     function joinRoom() {
       myName = document.getElementById('playerNameInput').value.trim();
       const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-      if (!myName) return showToast('Name fehlt', 'error');
-      if (code.length !== 5) return showToast('Code prüfen', 'error');
-      Sound.ensure(); setConnectionStatus('…'); setEntryDisabled(true); roomCode = code; isHost = false;
+      if (!myName) return showToast('Bitte Namen eingeben', 'error');
+      if (code.length !== 5) return showToast('5-stelligen Code eingeben', 'error');
+      Sound.ensure(); setConnectionStatus('Verbinde …'); setEntryDisabled(true); roomCode = code; isHost = false;
       if (peer) try { peer.destroy(); } catch {}
       peer = new Peer(PEER_CONFIG);
       let ack = false;
@@ -455,11 +458,11 @@
             if (d.type === 'state') { ack = true; clearTimeout(joinRetryTimer); state = d.state; render(); if (d.event === 'explode') playExplosionSequence(); if (d.event === 'pass') Sound.pass(); }
             else if (d.type === 'error') { showToast(d.msg, 'error'); leaveAll(); }
           });
-          hostConn.on('close', () => { if (ack) { showToast('Getrennt', 'error'); leaveAll(); } });
+          hostConn.on('close', () => { if (ack) { showToast('Verbindung getrennt', 'error'); leaveAll(); } });
         };
         connect(); joinRetryTimer = setTimeout(() => { if (!ack && peer && !peer.destroyed) connect(); }, 3500);
       });
-      peer.on('error', () => { clearTimeout(joinRetryTimer); setConnectionStatus(''); setEntryDisabled(false); showToast('Raum nicht da', 'error'); });
+      peer.on('error', () => { clearTimeout(joinRetryTimer); setConnectionStatus(''); setEntryDisabled(false); showToast('Raum nicht gefunden', 'error'); });
     }
     function leaveAll() {
       clearBombTimers(); clearTimeout(joinRetryTimer); try { peer?.destroy(); } catch {} peer = null; hostConn = null; clientConns.clear(); isHost = false; roomCode = '';
@@ -480,14 +483,14 @@
     }
     function showStatsScreen() {
       const st = document.getElementById('statsOverlay'), s = state.stats || {};
-      document.getElementById('statsTitle').textContent = state.phase === 'gameover' ? `Sieg: ${state.winnerName}` : 'Runde vorbei';
-      document.getElementById('statsSubtitle').textContent = state.lastEliminatedName ? `${state.lastEliminatedName} raus` : '';
+      document.getElementById('statsTitle').textContent = state.phase === 'gameover' ? `🏆 Gewinner: ${state.winnerName}` : 'Runde vorbei';
+      document.getElementById('statsSubtitle').textContent = state.lastEliminatedName ? `${state.lastEliminatedName} ist raus!` : '';
       document.getElementById('statsList').innerHTML = `
-        <div class="stat-row"><span class="stat-label">Längste Zeit</span><span class="stat-value">${s.longestHolder || '–'}</span></div>
-        <div class="stat-row"><span class="stat-label">Schnellste Abgabe</span><span class="stat-value">${s.fastestPass || '–'}</span></div>
-        <div class="stat-row"><span class="stat-label">Meiste Abgaben</span><span class="stat-value">${s.mostPasses || '–'}</span></div>
-        <div class="stat-row"><span class="stat-label">Gesamt</span><span class="stat-value">${s.totalPasses || '0×'}</span></div>`;
-      document.getElementById('statsNextBtn').textContent = state.phase === 'gameover' ? 'Neu' : 'Weiter';
+        <div class="py-2.5 flex justify-between"><span class="text-slate-400">Am längsten gehalten</span><span class="font-bold text-amber-300">${s.longestHolder || '–'}</span></div>
+        <div class="py-2.5 flex justify-between"><span class="text-slate-400">Am schnellsten abgegeben</span><span class="font-bold text-amber-300">${s.fastestPass || '–'}</span></div>
+        <div class="py-2.5 flex justify-between"><span class="text-slate-400">Meiste Abgaben</span><span class="font-bold text-amber-300">${s.mostPasses || '–'}</span></div>
+        <div class="py-2.5 flex justify-between"><span class="text-slate-400">Abgaben insgesamt</span><span class="font-bold text-amber-300">${s.totalPasses || '0×'}</span></div>`;
+      document.getElementById('statsNextBtn').textContent = state.phase === 'gameover' ? 'Nochmal spielen' : 'Nächste Runde';
       document.getElementById('statsNextBtn').classList.toggle('hidden', !isHost);
       document.getElementById('statsLobbyBtn').classList.toggle('hidden', !isHost);
       st.classList.remove('hidden');
@@ -516,10 +519,12 @@
         showView('lobby');
         document.getElementById('explosionOverlay').classList.add('hidden'); document.getElementById('blackoutScreen').classList.remove('active'); document.getElementById('statsOverlay').classList.add('hidden'); document.getElementById('dangerOverlay').classList.remove('active');
         document.getElementById('lobbyRoomCode').textContent = roomCode;
-        document.getElementById('modeNormalBtn').classList.toggle('active', state.mode === 'normal');
-        document.getElementById('modeHardBtn').classList.toggle('active', state.mode === 'hard');
+        document.getElementById('lobbyPlayerCount').textContent = state.players.length;
+        const isNormal = state.mode === 'normal';
+        document.getElementById('modeNormalBtn').className = `text-left p-3 rounded-2xl border-2 ${isNormal ? 'border-[#0a2463] bg-[#dbeafe]' : 'border-[#0a2463]/15 bg-white'}`;
+        document.getElementById('modeHardBtn').className = `text-left p-3 rounded-2xl border-2 ${!isNormal ? 'border-[#0a2463] bg-[#dbeafe]' : 'border-[#0a2463]/15 bg-white'}`;
         document.getElementById('modeNormalBtn').disabled = !isHost; document.getElementById('modeHardBtn').disabled = !isHost;
-        document.getElementById('lobbyPlayersList').innerHTML = state.players.map(p => `<span class="${p.isHost ? 'host' : ''}">${p.name}</span>`).join('');
+        document.getElementById('lobbyPlayersList').innerHTML = state.players.map(p => `<div class="px-3 py-2 rounded-xl bg-[#f8fafc] border border-[#0a2463]/15 text-xs font-bold flex justify-between"><span class="truncate">${p.name}${p.id === myId ? ' (Du)' : ''}</span>${p.isHost ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#0a2463] text-white">HOST</span>' : ''}</div>`).join('');
         const start = document.getElementById('startGameBtn'); start.classList.toggle('hidden', !isHost); start.disabled = state.players.length < 2;
         return;
       }
@@ -549,7 +554,8 @@
       document.getElementById('quizQuestionText').textContent = currentQuestion.q;
       const g = document.getElementById('quizOptionsGrid'); g.innerHTML = '';
       currentQuestion.a.forEach((opt, i) => {
-        const b = document.createElement('button'); b.className = 'quiz-opt'; b.disabled = quizLocked; b.textContent = `${['A','B','C','D'][i]}) ${opt}`;
+        const b = document.createElement('button'); b.className = 'w-full text-left px-4 py-2.5 rounded-2xl border-2 border-[#0a2463]/20 bg-white hover:bg-[#dbeafe] font-bold text-[#0a2463] disabled:opacity-50';
+        b.disabled = quizLocked; b.textContent = `${['A','B','C','D'][i]}) ${opt}`;
         b.onclick = () => {
           if (quizLocked) return;
           if (i === currentQuestion.c) { closeQuizModal(); flyBombAwayAndPass(pendingFlyDir.x, pendingFlyDir.y); }
@@ -583,13 +589,4 @@
     document.getElementById('joinCodeInput').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
     document.getElementById('lobbyCopyBtn').onclick = () => copyText(roomCode);
     document.getElementById('leaveLobbyBtn').onclick = leaveAll;
-    document.getElementById('modeNormalBtn').onclick = () => { if (isHost) { state.mode = 'normal'; broadcastState(); } };
-    document.getElementById('modeHardBtn').onclick = () => { if (isHost) { state.mode = 'hard'; broadcastState(); } };
-    document.getElementById('startGameBtn').onclick = () => startNewRound(true);
-    document.getElementById('statsNextBtn').onclick = () => { if (isHost) startNewRound(state.phase === 'gameover'); };
-    document.getElementById('statsLobbyBtn').onclick = () => { if (!isHost) return; clearBombTimers(); state.phase = 'lobby'; state.players.forEach(p => { p.alive = true; }); state.holderId = null; broadcastState(); };
-    document.getElementById('muteBtn').onclick = () => { Sound.muted = !Sound.muted; document.getElementById('muteBtn').textContent = Sound.muted ? '🔇' : '🔊'; };
-    window.addEventListener('beforeunload', () => { clearBombTimers(); try { peer?.destroy(); } catch {} });
-  </script>
-</body>
-</html>
+    document.getElementById('mode
