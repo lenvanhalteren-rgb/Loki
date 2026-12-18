@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101114">
-  <title>gamehub by len</title>
+  <title>GameHub by Len</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,20 +14,33 @@
       <span class="status"><i></i> Spielebibliothek</span>
     </div>
   </header>
+
   <main>
     <section class="hub-header">
-      <h1>gamehub <span>by len</span></h1>
+      <h1>GameHub <span>by Len</span></h1>
     </section>
+
     <section class="library">
       <div class="library-heading">
-        <div><p class="eyebrow">BIBLIOTHEK</p><h2>Alle Spiele <span id="game-count"></span></h2></div>
-        <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Spiel suchen …" autocomplete="off"></label>
+        <div>
+          <p class="eyebrow">BIBLIOTHEK</p>
+          <h2>Alle Spiele <span id="game-count"></span></h2>
+        </div>
+        <label class="search">
+          <span>⌕</span>
+          <input id="search" type="search" placeholder="Spiel suchen …" autocomplete="off">
+        </label>
       </div>
       <div id="message" class="message">Spiele werden geladen …</div>
       <div id="games" class="games-grid"></div>
     </section>
   </main>
-  <footer><span>GAMEHUB BY LEN</span><span>Neue Spiele? Einfach in den <code>games</code>-Ordner hochladen.</span></footer>
+
+  <footer>
+    <span>GAMEHUB BY LEN</span>
+    <span>Neue Spiele? Einfach in den <code>games</code>-Ordner hochladen.</span>
+  </footer>
+
   <script src="app.js"></script>
 </body>
 </html>
