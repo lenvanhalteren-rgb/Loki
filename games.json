@@ -28,9 +28,7 @@
       "name": "minigames",
       "title": "minigames",
       "url": "./games/minigames/index.html",
-      "path": "./games/minigames/index.html",
-      "cover": "./games/minigames/cover.jpg",
-      "thumbnail": "./games/minigames/cover.jpg"
+      "path": "./games/minigames/index.html"
     },
     {
       "name": "Nicht Verschütten",
