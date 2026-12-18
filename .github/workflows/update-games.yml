@@ -1,42 +1,71 @@
 name: Update games.json
+
 on:
   push:
-    branches: [ main ]
-    paths: [ 'games/**' ]
+    branches: [main]
+    paths:
+      - 'games/**'
+      - '.github/workflows/update-games.yml'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
+  update-games:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Generate games.json
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build games.json
         run: |
           node -e '
-            const fs = require("fs");
-            const path = require("path");
-            const dir = "games";
-            const games = fs.existsSync(dir)
-              ? fs.readdirSync(dir, { withFileTypes: true })
-                  .filter(d => d.isDirectory() && fs.existsSync(path.join(dir, d.name, "index.html")))
-                  .map(d => {
-                    const coverPath = path.join(dir, d.name, "cover.jpg");
-                    return {
-                      name: d.name,
-                      path: `${dir}/${d.name}/index.html`,
-                      thumbnail: fs.existsSync(coverPath) ? `${dir}/${d.name}/cover.jpg` : null
-                    };
-                  })
-              : [];
-            fs.writeFileSync("games.json", JSON.stringify(games, null, 2));
+          const fs = require("fs");
+          const path = require("path");
+
+          const gamesDir = path.join(process.cwd(), "games");
+          const games = [];
+
+          if (fs.existsSync(gamesDir)) {
+            const entries = fs.readdirSync(gamesDir, { withFileTypes: true })
+              .filter((d) => d.isDirectory())
+              .sort((a, b) => a.name.localeCompare(b.name, "de"));
+
+            for (const dir of entries) {
+              const indexPath = path.join(gamesDir, dir.name, "index.html");
+              if (!fs.existsSync(indexPath)) continue;
+
+              const coverPath = path.join(gamesDir, dir.name, "cover.jpg");
+              const encodedName = encodeURIComponent(dir.name);
+              const entry = {
+                name: dir.name,
+                title: dir.name,
+                url: `./games/${encodedName}/index.html`,
+                path: `./games/${encodedName}/index.html`
+              };
+
+              if (fs.existsSync(coverPath)) {
+                entry.cover = `./games/${encodedName}/cover.jpg`;
+                entry.thumbnail = entry.cover;
+              }
+
+              games.push(entry);
+            }
+          }
+
+          fs.writeFileSync("games.json", JSON.stringify({ games }, null, 2) + "\n", "utf8");
+          console.log(`Wrote ${games.length} games to games.json`);
           '
-      - name: Commit & Push
+
+      - name: Commit and push games.json
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add games.json
-          git diff --cached --quiet || git commit -m "chore: update games.json"
+          if git diff --staged --quiet; then
+            echo "No changes to games.json"
+            exit 0
+          fi
+          git commit -m "chore: update games.json"
           git push
