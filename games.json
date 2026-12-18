@@ -25,6 +25,12 @@
       "thumbnail": "./games/Himmelsaufstieg/cover.jpg"
     },
     {
+      "name": "minigames",
+      "title": "minigames",
+      "url": "./games/minigames/index.html",
+      "path": "./games/minigames/index.html"
+    },
+    {
       "name": "Nicht Verschütten",
       "title": "Nicht Verschütten",
       "url": "./games/Nicht%20Versch%C3%BCtten/index.html",
