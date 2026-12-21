@@ -1,14 +1,6 @@
 {
   "games": [
     {
-      "name": "Achtung bombe",
-      "title": "Achtung bombe",
-      "url": "./games/Achtung%20bombe/index.html",
-      "path": "./games/Achtung%20bombe/index.html",
-      "cover": "./games/Achtung%20bombe/cover.jpg",
-      "thumbnail": "./games/Achtung%20bombe/cover.jpg"
-    },
-    {
       "name": "DuckThrow",
       "title": "DuckThrow",
       "url": "./games/DuckThrow/index.html",
