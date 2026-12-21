@@ -14,9 +14,7 @@
       --bg-pastel: #a8cdd2;
       --surface: #f4f8f9;
       --ink: #0f172a;
-      --muted: #475569;
       --danger: #dc2626;
-      --border: rgba(15, 23, 42, 0.12);
     }
 
     * {
@@ -36,7 +34,6 @@
       user-select: none;
     }
 
-    /* Pulsierender roter Gefahren-Rand (letzte ~10 Sekunden) */
     #danger-overlay {
       position: fixed;
       inset: 0;
@@ -57,7 +54,6 @@
       animation: pulseDanger var(--pulse-dur, 1.1s) ease-in-out infinite;
     }
 
-    /* Screen-Shake bei Explosion */
     @keyframes screenShake {
       0% { transform: translate(0, 0); }
       10% { transform: translate(-12px, -9px); }
@@ -76,7 +72,6 @@
       animation: screenShake 0.72s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
 
-    /* Zündschnur-Funke */
     @keyframes sparkFlicker {
       0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
       50% { transform: scale(1.24) rotate(14deg); opacity: 0.82; }
@@ -97,7 +92,6 @@
       animation: bombBreath var(--bomb-speed, 1.2s) ease-in-out infinite;
     }
 
-    /* Spieler-Knoten im Kreis */
     .player-node {
       position: absolute;
       transform: translate(-50%, -50%);
@@ -140,7 +134,6 @@
       opacity: 1;
     }
 
-    /* Fliegende Bombe */
     #flying-bomb {
       position: fixed;
       z-index: 38;
@@ -151,7 +144,6 @@
       will-change: transform, left, top;
     }
 
-    /* Explosions-Canvas */
     #explosion-canvas {
       position: fixed;
       inset: 0;
@@ -162,7 +154,6 @@
       display: none;
     }
 
-    /* Schwarzer Endbildschirm */
     #blackout-screen {
       position: fixed;
       inset: 0;
@@ -188,10 +179,9 @@
 
   <div id="app-root" class="relative w-full h-full flex flex-col">
 
-    <!-- ==================== MENÜ / LOBBY ==================== -->
+    <!-- MENÜ / LOBBY -->
     <div id="menu-screen" class="fixed inset-0 z-30 flex items-center justify-center p-4" style="background-color: var(--bg-pastel);">
       <div class="w-full max-w-md rounded-2xl shadow-lg border border-black/10 p-6 sm:p-7" style="background-color: var(--surface);">
-        <!-- Header -->
         <div class="flex items-start justify-between border-b border-slate-200 pb-4 mb-5">
           <div>
             <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">BOMBEN-PASS</h1>
@@ -207,7 +197,6 @@
           </svg>
         </div>
 
-        <!-- Tabs -->
         <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-200/75 rounded-xl mb-5">
           <button type="button" data-tab="host" class="tab-btn py-2 px-2 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
             Raum erstellen
@@ -220,15 +209,14 @@
           </button>
         </div>
 
-        <!-- Gemeinsamer Name -->
+        <!-- Kein Standard-Name -->
         <div class="mb-4">
           <label for="player-name-input" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Dein Name</label>
-          <input id="player-name-input" type="text" maxlength="16" value="David"
+          <input id="player-name-input" type="text" maxlength="16" value=""
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
-            placeholder="Name eingeben" />
+            placeholder="Name eingeben (Pflichtfeld)" />
         </div>
 
-        <!-- Spielmodus: Quiz / Normal -->
         <div class="mb-4">
           <span class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Spielmodus</span>
           <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/75 rounded-xl" role="group" aria-label="Spielmodus wählen">
@@ -241,7 +229,7 @@
           </div>
         </div>
 
-        <!-- TAB 1: HOST (Raum erstellen) -->
+        <!-- HOST -->
         <div id="panel-host" class="tab-panel space-y-4">
           <div class="rounded-xl border border-slate-200 bg-white p-3.5 flex items-center justify-between">
             <div>
@@ -253,25 +241,25 @@
                 Bereit
               </span>
               <button id="host-open-btn" type="button" class="text-xs font-semibold text-slate-900 underline hover:text-slate-600">
-                Raum öffnen
+                Raum neu öffnen
               </button>
             </div>
           </div>
 
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Verbundene Spieler (<span id="host-player-count">1</span>/8)</span>
+              <span class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Verbundene Spieler (<span id="host-player-count">0</span>/8)</span>
               <button id="host-reset-btn" type="button" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900">Neu erzeugen</button>
             </div>
             <ul id="host-players-list" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></ul>
           </div>
 
-          <button id="host-start-btn" type="button" class="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 active:scale-[0.99] transition disabled:opacity-45 disabled:cursor-not-allowed">
+          <button id="host-start-btn" type="button" disabled class="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 active:scale-[0.99] transition disabled:opacity-45 disabled:cursor-not-allowed">
             Runde starten
           </button>
         </div>
 
-        <!-- TAB 2: JOIN (Beitreten) -->
+        <!-- JOIN -->
         <div id="panel-join" class="tab-panel hidden space-y-4">
           <div>
             <label for="join-code-input" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">4-stelliger Raumcode</label>
@@ -290,7 +278,7 @@
           </button>
         </div>
 
-        <!-- TAB 3: LOKAL / BOTS -->
+        <!-- LOKAL / BOTS -->
         <div id="panel-local" class="tab-panel hidden space-y-4">
           <div>
             <label for="bot-count-select" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Anzahl Mitspieler (inkl. dir)</label>
@@ -303,17 +291,15 @@
             </select>
           </div>
           <p class="text-xs text-slate-500 leading-relaxed">
-            Sofort im selben Browser spielbar. Alle Mechaniken (Quizfrage, gezielter Wurf, pulsierendes Rot und Explosion) sind identisch zum Online-Modus.
+            Sofort im selben Browser spielbar. Alle Mechaniken sind identisch zum Cross-Play-Modus.
           </p>
           <button id="local-start-btn" type="button" class="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 active:scale-[0.99] transition">
             Sofort starten
           </button>
         </div>
 
-        <!-- Fehler / Statusmeldung -->
         <div id="menu-feedback" class="hidden mt-4 px-3 py-2 rounded-lg text-xs font-medium bg-red-50 text-red-700 border border-red-200"></div>
 
-        <!-- Footer: Sound Toggle -->
         <div class="mt-5 pt-3.5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 font-medium">
           <span>Soundeffekte</span>
           <button id="sound-toggle-btn" type="button" class="relative inline-flex h-5 w-9 items-center rounded-full bg-slate-900 transition" aria-label="Sound umschalten">
@@ -323,15 +309,14 @@
       </div>
     </div>
 
-    <!-- ==================== SPIEL-ARENA ==================== -->
+    <!-- SPIEL-ARENA -->
     <div id="game-screen" class="hidden relative w-full h-full flex flex-col" style="background-color: var(--bg-pastel);">
-      <!-- Minimalistische Kopfleiste -->
       <header class="relative z-20 flex items-center justify-between gap-2 px-4 sm:px-6 py-3">
         <div class="flex items-center gap-2">
           <button id="leave-game-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white/80 hover:bg-white border border-black/10 text-xs font-semibold text-slate-900 transition">
             Menü
           </button>
-          <button id="header-mode-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white/85 hover:bg-white border border-black/10 text-xs font-bold text-slate-900 transition" title="Modus zwischen Quiz und Normal wechseln">
+          <button id="header-mode-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white/85 hover:bg-white border border-black/10 text-xs font-bold text-slate-900 transition">
             Modus: Quiz
           </button>
         </div>
@@ -345,14 +330,10 @@
         </div>
       </header>
 
-      <!-- Arena mit Kreis-Silhouetten und zentralem Bomben/Quiz-Bereich -->
       <main id="arena" class="relative flex-1 w-full h-full overflow-hidden">
-        <!-- Personen-Silhouetten -->
         <div id="players-layer" class="absolute inset-0"></div>
 
-        <!-- Zentraler Bereich: NUR sichtbar, wenn DU die Bombe hast -->
         <div id="my-bomb-panel" class="hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-25 w-[90vw] max-w-md flex flex-col items-center pointer-events-auto">
-          <!-- Große Bombe über der Quizfrage (sauberes Inline-SVG ohne abgesetzten Funken) -->
           <div id="center-bomb-svg" class="bomb-breath mb-2 pointer-events-none drop-shadow-xl">
             <svg viewBox="0 0 120 120" class="w-20 h-20 sm:w-24 sm:h-24" aria-label="Bombe">
               <defs>
@@ -378,7 +359,6 @@
             </svg>
           </div>
 
-          <!-- Quiz-Karte direkt unter der Bombe -->
           <div id="quiz-card" class="w-full rounded-2xl bg-white/96 shadow-xl border border-black/10 p-4">
             <div class="flex items-center justify-between mb-2">
               <span id="quiz-cat" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-semibold">Kategorie</span>
@@ -387,7 +367,8 @@
             <h2 id="quiz-question" class="text-sm sm:text-base font-bold text-slate-900 leading-snug mb-3"></h2>
             <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
             <p id="quiz-msg" class="text-xs font-semibold text-center mt-2 min-h-[16px] text-slate-600"></p>
-          <!-- Nach richtiger Antwort (oder im Normal-Modus): Hinweis zum Werfen -->
+          </div>
+
           <div id="throw-ready-card" class="hidden w-full rounded-2xl bg-white/95 shadow-lg border-2 border-red-500 px-4 py-3 text-center">
             <p id="throw-ready-text" class="text-sm font-extrabold text-red-600">Richtig! Klicke jetzt auf einen anderen Spieler zum Werfen.</p>
           </div>
@@ -395,7 +376,6 @@
       </main>
     </div>
 
-    <!-- Fliegende Bombe (für die präzise Wurf-Animation auf ALLEN Bildschirmen) -->
     <div id="flying-bomb">
       <svg viewBox="0 0 80 80" class="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-2xl">
         <circle cx="35" cy="46" r="24" fill="#0f172a"/>
@@ -409,13 +389,9 @@
       </svg>
     </div>
 
-    <!-- Pulsierendes rotes Gefahren-Overlay -->
     <div id="danger-overlay"></div>
-
-    <!-- Vollbild-Explosion -->
     <canvas id="explosion-canvas"></canvas>
 
-    <!-- Schwarzer Endbildschirm mit Statistiken -->
     <div id="blackout-screen">
       <div class="w-full max-w-xl text-white py-6 px-2">
         <div class="text-center mb-7">
@@ -466,11 +442,7 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. 100 ALLGEMEINWISSEN-FRAGEN (7. KLASSE)
-    // =========================================================================
     const QUESTIONS = [
-      // Erdkunde (1-15)
       { cat: "Erdkunde", q: "Wie heißt die Hauptstadt von Frankreich?", opts: ["Lyon", "Paris", "Marseille", "Nizza"], a: 1 },
       { cat: "Erdkunde", q: "Welcher ist der längste Fluss Europas?", opts: ["Donau", "Rhein", "Wolga", "Elbe"], a: 2 },
       { cat: "Erdkunde", q: "Auf welchem Kontinent liegt Ägypten?", opts: ["Asien", "Afrika", "Europa", "Südamerika"], a: 1 },
@@ -486,8 +458,6 @@
       { cat: "Erdkunde", q: "Wie heißt die größte Wüste im Norden Afrikas?", opts: ["Gobi", "Sahara", "Kalahari", "Atacama"], a: 1 },
       { cat: "Erdkunde", q: "In welchem Land liegt die Stadt Tokio?", opts: ["Südkorea", "China", "Japan", "Thailand"], a: 2 },
       { cat: "Erdkunde", q: "Welcher Fluss fließt durch Köln?", opts: ["Main", "Rhein", "Weser", "Mosel"], a: 1 },
-
-      // Geschichte (16-30)
       { cat: "Geschichte", q: "In welchem Jahr fiel die Berliner Mauer?", opts: ["1985", "1989", "1991", "1995"], a: 1 },
       { cat: "Geschichte", q: "Wer entdeckte 1492 Amerika für Europa?", opts: ["Vasco da Gama", "Christoph Kolumbus", "Ferdinand Magellan", "James Cook"], a: 1 },
       { cat: "Geschichte", q: "Wie nannte man die Herrscher im Alten Ägypten?", opts: ["Kaiser", "Zaren", "Pharaonen", "Konsuln"], a: 2 },
@@ -503,8 +473,6 @@
       { cat: "Geschichte", q: "Welche Kultur erbaute die Pyramiden von Gizeh?", opts: ["Römisches Reich", "Altes Ägypten", "Griechenland", "Inka-Reich"], a: 1 },
       { cat: "Geschichte", q: "Was ließ Karl Benz 1886 als Patent anmelden?", opts: ["Das Flugzeug", "Das Telefon", "Das Automobil", "Die Glühbirne"], a: 2 },
       { cat: "Geschichte", q: "Wie hießen die beiden deutschen Staaten von 1949 bis 1990?", opts: ["BRD und DDR", "Österreich und Preußen", "Weimarer Republik", "Deutsches Reich"], a: 0 },
-
-      // Biologie (31-45)
       { cat: "Biologie", q: "Wie heißt der grüne Blattfarbstoff in Pflanzen?", opts: ["Hämoglobin", "Chlorophyll", "Melanin", "Insulin"], a: 1 },
       { cat: "Biologie", q: "Welches Organ pumpt das Blut durch den Körper?", opts: ["Lunge", "Leber", "Herz", "Niere"], a: 2 },
       { cat: "Biologie", q: "Wie nennt man Tiere, die Pflanzen und Fleisch fressen?", opts: ["Fleischfresser", "Pflanzenfresser", "Allesfresser", "Säugetiere"], a: 2 },
@@ -520,8 +488,6 @@
       { cat: "Biologie", q: "Welches Vitamin bildet die Haut mithilfe von Sonnenlicht?", opts: ["Vitamin A", "Vitamin C", "Vitamin D", "Vitamin K"], a: 2 },
       { cat: "Biologie", q: "Wie viele Beine hat eine Spinne?", opts: ["6", "8", "10", "12"], a: 1 },
       { cat: "Biologie", q: "Welches Tier ist das schnellste an Land?", opts: ["Löwe", "Pferd", "Gepard", "Strauß"], a: 2 },
-
-      // Physik (46-60)
       { cat: "Physik", q: "In welcher Einheit wird die elektrische Spannung gemessen?", opts: ["Ampere", "Volt", "Watt", "Ohm"], a: 1 },
       { cat: "Physik", q: "Bei welcher Temperatur gefriert Wasser auf Meereshöhe?", opts: ["-10 °C", "0 °C", "10 °C", "100 °C"], a: 1 },
       { cat: "Physik", q: "Wie nennt man die Anziehungskraft der Erde?", opts: ["Magnetismus", "Reibung", "Schwerkraft", "Trägheit"], a: 2 },
@@ -537,8 +503,6 @@
       { cat: "Physik", q: "Was passiert, wenn zwei gleiche Magnetpole aufeinandertreffen?", opts: ["Sie ziehen sich an", "Sie stoßen sich ab", "Sie schmelzen", "Nichts"], a: 1 },
       { cat: "Physik", q: "Wie heißt die Einheit für die Kraft?", opts: ["Meter", "Sekunde", "Newton", "Kilogramm"], a: 2 },
       { cat: "Physik", q: "Welches Material ist ein elektrischer Isolator?", opts: ["Silber", "Eisen", "Kunststoff", "Aluminium"], a: 2 },
-
-      // Mathe (61-75)
       { cat: "Mathe", q: "Wie groß ist die Winkelsumme in einem Dreieck?", opts: ["90°", "180°", "270°", "360°"], a: 1 },
       { cat: "Mathe", q: "Was ist die Quadratwurzel aus 144?", opts: ["10", "11", "12", "14"], a: 2 },
       { cat: "Mathe", q: "Wie viel Prozent sind 3/4?", opts: ["25 %", "50 %", "75 %", "80 %"], a: 2 },
@@ -554,8 +518,6 @@
       { cat: "Mathe", q: "Wie viele Flächen hat ein Würfel?", opts: ["4", "6", "8", "12"], a: 1 },
       { cat: "Mathe", q: "Was ergibt 10 % von 250?", opts: ["15", "20", "25", "50"], a: 2 },
       { cat: "Mathe", q: "Wie nennt man eine gerade Linie mit einem Anfangs- und einem Endpunkt?", opts: ["Gerade", "Strahl", "Strecke", "Kurve"], a: 2 },
-
-      // Deutsch (76-85)
       { cat: "Deutsch", q: "Wie viele Fälle (Kasus) gibt es in der deutschen Sprache?", opts: ["2", "3", "4", "5"], a: 2 },
       { cat: "Deutsch", q: "Wie nennt man ein Tunwort mit Fachbegriff?", opts: ["Nomen", "Adjektiv", "Verb", "Pronomen"], a: 2 },
       { cat: "Deutsch", q: "Welcher Satzteil antwortet auf die Frage 'Wer oder was?'", opts: ["Prädikat", "Subjekt", "Objekt", "Adverbiale"], a: 1 },
@@ -564,10 +526,8 @@
       { cat: "Deutsch", q: "Welche Wortart beschreibt Eigenschaften (Wie-Wörter)?", opts: ["Nomen", "Verb", "Adjektiv", "Artikel"], a: 2 },
       { cat: "Deutsch", q: "Wie heißt das Präteritum von 'gehen'?", opts: ["gehte", "ging", "gegangen", "gehe"], a: 1 },
       { cat: "Deutsch", q: "Wer schrieb das Drama 'Die Räuber'?", opts: ["Goethe", "Schiller", "Brecht", "Kafka"], a: 1 },
-      { cat: "Deutsch", q: "Was ist der Plural von 'das Atlas' bzw. 'der Atlas'?", opts: ["die Atlasse", "die Atlanten", "die Atlen", "die Atler"], a: 1 },
+      { cat: "Deutsch", q: "Was ist der Plural von 'der Atlas'?", opts: ["die Atlasse", "die Atlanten", "die Atlen", "die Atler"], a: 1 },
       { cat: "Deutsch", q: "Wie nennt man einen Vergleich ohne 'wie' (z.B. 'Achill ist ein Löwe')?", opts: ["Metapher", "Reim", "Anapher", "Ironie"], a: 0 },
-
-      // Sport (86-92)
       { cat: "Sport", q: "Wie viele Spieler stehen beim Fußball pro Team gleichzeitig auf dem Feld?", opts: ["9", "10", "11", "12"], a: 2 },
       { cat: "Sport", q: "Wie lang ist ein offizieller Marathonlauf ungefähr?", opts: ["21,1 km", "32,5 km", "42,195 km", "50 km"], a: 2 },
       { cat: "Sport", q: "In welcher Sportart gibt es den Begriff 'Schmetterball'?", opts: ["Handball", "Volleyball", "Basketball", "Hockey"], a: 1 },
@@ -575,8 +535,6 @@
       { cat: "Sport", q: "Wie viele Sätze braucht ein Spieler beim Tennis meist in einem normalen Match zum Sieg (Best of 3)?", opts: ["1", "2", "3", "4"], a: 1 },
       { cat: "Sport", q: "Wie hoch hängt ein Basketballkorb ungefähr?", opts: ["2,55 m", "3,05 m", "3,55 m", "4,05 m"], a: 1 },
       { cat: "Sport", q: "In welcher Sportart spielt man mit einem Puck?", opts: ["Eishockey", "Badminton", "Golf", "Cricket"], a: 0 },
-
-      // Allgemeinwissen (93-100)
       { cat: "Allgemeinwissen", q: "Wie lautet das chemische Symbol für Wasser?", opts: ["CO2", "O2", "H2O", "NaCl"], a: 2 },
       { cat: "Allgemeinwissen", q: "Wie heißt das deutsche Parlament in Berlin?", opts: ["Bundesrat", "Bundestag", "EU-Parlament", "Landtag"], a: 1 },
       { cat: "Allgemeinwissen", q: "Wie viele Sterne sind auf der Flagge der EU?", opts: ["10", "12", "15", "27"], a: 1 },
@@ -587,9 +545,6 @@
       { cat: "Allgemeinwissen", q: "Welches chemische Symbol hat Gold?", opts: ["Ag", "Go", "Au", "Gd"], a: 2 }
     ];
 
-    // =========================================================================
-    // 2. AUDIO ENGINE (Web Audio API)
-    // =========================================================================
     let audioCtx = null;
     let soundEnabled = true;
 
@@ -676,27 +631,34 @@
       noise.start(now);
     }
 
-    // =========================================================================
-    // 3. HOST-AUTHORITATIVE STATE & PEERJS
-    // =========================================================================
-    const BOT_NAMES = ["Paul", "Lena", "Xxx", "Mia", "Ben", "Lara", "Tom"];
+    const BOT_NAMES = ["Bot 1", "Bot 2", "Bot 3", "Bot 4", "Bot 5", "Bot 6", "Bot 7"];
     const PEER_PREFIX = "bombenpass-";
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:global.stun.twilio.com:3478' }
+        ]
+      }
+    };
 
     let peer = null;
-    let hostConnections = new Map(); // peerId -> DataConnection (nur Host)
-    let clientConn = null;           // DataConnection zum Host (nur Client)
+    let hostConnections = new Map();
+    let clientConn = null;
+    let throwTimeout = null;
+    let clientRafId = null;
+    let clientLastSyncAt = 0;
+    let lastRenderedQIdx = -1;
 
     const app = {
-      mode: 'local', // 'host' | 'join' | 'local'
+      mode: 'host',
       roomCode: '',
       myId: '',
-      myName: 'David',
-
-      // Authoritative Game State
+      myName: '',
       state: {
-        phase: 'lobby', // 'lobby' | 'playing' | 'exploded'
-        gameMode: 'quiz', // 'quiz' | 'normal'
-        players: [],    // { id, name, isBot, holdMs, throws, correctAnswers, fastestThrowMs }
+        phase: 'lobby',
+        gameMode: 'quiz',
+        players: [],
         holderId: null,
         canThrow: false,
         isFlying: false,
@@ -704,10 +666,8 @@
         totalMs: 30000,
         questionIdx: 0,
         loserId: null,
-        lastThrow: null // { fromId, targetId, nonce }
+        lastThrow: null
       },
-
-      // Host-interne Laufzeitvariablen
       questionPool: [],
       holdStartedAt: 0,
       lastTickAt: 0,
@@ -715,11 +675,9 @@
       rafId: null,
       botTimeout: null,
       lastThrowNonce: 0,
-      localAnswerLock: false,
-      renderedPlayersKey: ''
+      localAnswerLock: false
     };
 
-    // DOM-Elemente
     const menuScreen = document.getElementById('menu-screen');
     const gameScreen = document.getElementById('game-screen');
     const menuFeedback = document.getElementById('menu-feedback');
@@ -753,9 +711,16 @@
     const blackoutScreen = document.getElementById('blackout-screen');
     const appRoot = document.getElementById('app-root');
 
-    // =========================================================================
-    // 4. HILFSFUNKTIONEN
-    // =========================================================================
+    function requireName() {
+      const name = (playerNameInput.value || '').trim().slice(0, 16);
+      if (!name) {
+        showMenuFeedback('Bitte gib zuerst deinen Namen ein.');
+        playerNameInput.focus();
+        return null;
+      }
+      return name;
+    }
+
     function generateRoomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let code = "";
@@ -789,6 +754,15 @@
       menuFeedback.classList.add('hidden');
     }
 
+    function stopLoops() {
+      clearTimeout(app.botTimeout);
+      clearTimeout(throwTimeout);
+      if (app.rafId) cancelAnimationFrame(app.rafId);
+      if (clientRafId) cancelAnimationFrame(clientRafId);
+      app.rafId = null;
+      clientRafId = null;
+    }
+
     function destroyPeer() {
       hostConnections.forEach(c => { try { c.close(); } catch (_) {} });
       hostConnections.clear();
@@ -802,28 +776,30 @@
       }
     }
 
-    // =========================================================================
-    // 5. MENÜ-TABS & SOUND
-    // =========================================================================
+    // Tabs
     const tabBtns = document.querySelectorAll('.tab-btn');
     const tabPanels = document.querySelectorAll('.tab-panel');
+    let activeTab = 'host';
 
     tabBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         hideMenuFeedback();
-        const target = btn.dataset.tab;
+        activeTab = btn.dataset.tab;
         tabBtns.forEach(b => {
           b.className = b === btn
             ? 'tab-btn py-2 px-2 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm'
             : 'tab-btn py-2 px-2 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
         });
         tabPanels.forEach(p => {
-          p.classList.toggle('hidden', p.id !== 'panel-' + target);
+          p.classList.toggle('hidden', p.id !== 'panel-' + activeTab);
         });
+        if (activeTab === 'host' && (!peer || peer.destroyed || app.mode !== 'host')) {
+          openHostRoom(true);
+        }
       });
     });
 
-    // Modus-Umschalter (Quiz / Normal) im Menü
+    // Modus
     const modeBtns = document.querySelectorAll('.mode-btn');
     function syncModeButtonsUI() {
       const current = app.state.gameMode || 'quiz';
@@ -833,9 +809,7 @@
           ? 'mode-btn py-2 px-3 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-sm'
           : 'mode-btn py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
       });
-      if (headerModeBtn) {
-        headerModeBtn.textContent = current === 'normal' ? 'Modus: Normal' : 'Modus: Quiz';
-      }
+      headerModeBtn.textContent = current === 'normal' ? 'Modus: Normal' : 'Modus: Quiz';
     }
 
     function setGameMode(nextMode) {
@@ -865,8 +839,7 @@
 
     headerModeBtn.addEventListener('click', () => {
       if (app.mode === 'join') return;
-      const next = app.state.gameMode === 'normal' ? 'quiz' : 'normal';
-      setGameMode(next);
+      setGameMode(app.state.gameMode === 'normal' ? 'quiz' : 'normal');
     });
 
     document.getElementById('sound-toggle-btn').addEventListener('click', () => {
@@ -882,9 +855,7 @@
       }
     });
 
-    // =========================================================================
-    // 6. HOST (PEERJS)
-    // =========================================================================
+    // Host
     function updateHostLobbyUI() {
       hostPlayerCount.textContent = app.state.players.length;
       hostPlayersList.innerHTML = '';
@@ -897,21 +868,30 @@
       hostStartBtn.disabled = app.state.players.length < 2;
     }
 
-    function openHostRoom() {
+    function openHostRoom(silentIfNoName = false) {
       if (typeof Peer === 'undefined') {
-        showMenuFeedback('PeerJS konnte nicht geladen werden. Bitte Internetverbindung prüfen.');
+        showMenuFeedback('PeerJS konnte nicht geladen werden.');
         return;
       }
+      const typedName = (playerNameInput.value || '').trim().slice(0, 16);
+      if (!typedName && silentIfNoName) {
+        hostStatusBadge.textContent = 'Name fehlt';
+        return;
+      }
+      const name = requireName();
+      if (!name) return;
+
+      stopLoops();
       destroyPeer();
       hideMenuFeedback();
       app.mode = 'host';
-      app.myName = (playerNameInput.value || 'Host').trim() || 'Host';
+      app.myName = name;
       app.roomCode = generateRoomCode();
       hostRoomCodeEl.textContent = app.roomCode;
       hostStatusBadge.textContent = 'Verbinde...';
       hostStatusBadge.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800';
 
-      peer = new Peer(PEER_PREFIX + app.roomCode);
+      peer = new Peer(PEER_PREFIX + app.roomCode, PEER_CONFIG);
 
       peer.on('open', (id) => {
         app.myId = id;
@@ -923,7 +903,7 @@
           holdMs: 0,
           throws: 0,
           correctAnswers: 0,
-          fastestThrowMs: Infinity
+          fastestThrowMs: null
         }];
         hostStatusBadge.textContent = 'Offen';
         hostStatusBadge.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800';
@@ -931,6 +911,9 @@
       });
 
       peer.on('connection', (conn) => {
+        conn.on('open', () => {
+          hostConnections.set(conn.peer, conn);
+        });
         conn.on('data', (msg) => handleHostIncomingMessage(conn, msg));
         conn.on('close', () => {
           hostConnections.delete(conn.peer);
@@ -944,11 +927,11 @@
 
       peer.on('error', (err) => {
         if (err.type === 'unavailable-id') {
-          openHostRoom();
+          openHostRoom(false);
         } else {
           hostStatusBadge.textContent = 'Fehler';
           hostStatusBadge.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-red-100 text-red-700';
-          showMenuFeedback('Verbindungsfehler: ' + (err.message || err.type));
+          showMenuFeedback('PeerJS-Fehler: ' + (err.message || err.type));
         }
       });
     }
@@ -966,7 +949,11 @@
           return;
         }
         hostConnections.set(conn.peer, conn);
-        const safeName = (msg.name || 'Spieler').trim().slice(0, 16) || 'Spieler';
+        const safeName = (msg.name || '').trim().slice(0, 16);
+        if (!safeName) {
+          conn.send({ type: 'ERROR', message: 'Ungültiger Name.' });
+          return;
+        }
         if (!app.state.players.some(p => p.id === conn.peer)) {
           app.state.players.push({
             id: conn.peer,
@@ -975,7 +962,7 @@
             holdMs: 0,
             throws: 0,
             correctAnswers: 0,
-            fastestThrowMs: Infinity
+            fastestThrowMs: null
           });
         }
         updateHostLobbyUI();
@@ -994,37 +981,50 @@
       });
     }
 
-    document.getElementById('host-open-btn').addEventListener('click', openHostRoom);
-    document.getElementById('host-reset-btn').addEventListener('click', openHostRoom);
+    playerNameInput.addEventListener('change', () => {
+      const name = (playerNameInput.value || '').trim().slice(0, 16);
+      if (!name) return;
+      app.myName = name;
+      if (app.mode === 'host' && app.state.players[0]) {
+        app.state.players[0].name = name;
+        updateHostLobbyUI();
+        broadcastState();
+      }
+    });
+
+    document.getElementById('host-open-btn').addEventListener('click', () => openHostRoom(false));
+    document.getElementById('host-reset-btn').addEventListener('click', () => openHostRoom(false));
     hostStartBtn.addEventListener('click', () => {
       ensureAudio();
       if (app.state.players.length < 2) return;
       hostStartRound();
     });
 
-    // =========================================================================
-    // 7. CLIENT (BEITRETEN)
-    // =========================================================================
+    // Join
     joinConnectBtn.addEventListener('click', () => {
       ensureAudio();
       if (typeof Peer === 'undefined') {
-        showMenuFeedback('PeerJS konnte nicht geladen werden. Bitte Internetverbindung prüfen.');
+        showMenuFeedback('PeerJS konnte nicht geladen werden.');
         return;
       }
+      const name = requireName();
+      if (!name) return;
       const code = (joinCodeInput.value || '').trim().toUpperCase();
       if (code.length !== 4) {
         showMenuFeedback('Bitte gib einen 4-stelligen Raumcode ein.');
         return;
       }
+
+      stopLoops();
       destroyPeer();
       hideMenuFeedback();
       app.mode = 'join';
       app.roomCode = code;
-      app.myName = (playerNameInput.value || 'Spieler').trim() || 'Spieler';
+      app.myName = name;
       joinConnectBtn.disabled = true;
       joinConnectBtn.textContent = 'Verbinde...';
 
-      peer = new Peer();
+      peer = new Peer(undefined, PEER_CONFIG);
       peer.on('open', (id) => {
         app.myId = id;
         clientConn = peer.connect(PEER_PREFIX + code, { reliable: true });
@@ -1047,30 +1047,32 @@
         });
 
         clientConn.on('close', () => {
+          stopLoops();
           showMenuFeedback('Verbindung zum Host wurde getrennt.');
           joinConnectBtn.disabled = false;
           joinConnectBtn.textContent = 'Verbinden';
         });
       });
 
-      peer.on('error', (err) => {
+      peer.on('error', () => {
         showMenuFeedback('Raum nicht gefunden oder Verbindungsfehler.');
         joinConnectBtn.disabled = false;
         joinConnectBtn.textContent = 'Verbinden';
       });
     });
 
-    // =========================================================================
-    // 8. LOKAL / BOTS
-    // =========================================================================
+    // Lokal / Bots
     document.getElementById('local-start-btn').addEventListener('click', () => {
       ensureAudio();
+      const name = requireName();
+      if (!name) return;
+      stopLoops();
       destroyPeer();
       hideMenuFeedback();
       app.mode = 'local';
       app.roomCode = 'LOKAL';
       app.myId = 'local_me';
-      app.myName = (playerNameInput.value || 'David').trim() || 'David';
+      app.myName = name;
 
       const totalCount = parseInt(document.getElementById('bot-count-select').value, 10) || 4;
       const players = [{
@@ -1080,7 +1082,7 @@
         holdMs: 0,
         throws: 0,
         correctAnswers: 0,
-        fastestThrowMs: Infinity
+        fastestThrowMs: null
       }];
 
       for (let i = 1; i < totalCount; i++) {
@@ -1091,7 +1093,7 @@
           holdMs: 0,
           throws: 0,
           correctAnswers: 0,
-          fastestThrowMs: Infinity
+          fastestThrowMs: null
         });
       }
 
@@ -1099,9 +1101,7 @@
       hostStartRound();
     });
 
-    // =========================================================================
-    // 9. HOST-SPIELLOGIK (TIMER, FRAGEN, WÜRFE, EXPLOSION)
-    // =========================================================================
+    // Host Spiellogik
     function hostNextQuestionIdx() {
       if (app.questionPool.length === 0) {
         app.questionPool = shuffle([...QUESTIONS.keys()]);
@@ -1110,18 +1110,19 @@
     }
 
     function hostStartRound() {
-      clearTimeout(app.botTimeout);
-      if (app.rafId) cancelAnimationFrame(app.rafId);
+      stopLoops();
+      delete explosionCanvas.dataset.done;
+      lastRenderedQIdx = -1;
 
       app.questionPool = shuffle([...QUESTIONS.keys()]);
       app.state.players.forEach(p => {
         p.holdMs = 0;
         p.throws = 0;
         p.correctAnswers = 0;
-        p.fastestThrowMs = Infinity;
+        p.fastestThrowMs = null;
       });
 
-      const duration = 26000 + Math.floor(Math.random() * 14000); // 26–40 Sek.
+      const duration = 26000 + Math.floor(Math.random() * 14000);
       const startHolder = app.state.players[Math.floor(Math.random() * app.state.players.length)].id;
       const isNormal = app.state.gameMode === 'normal';
 
@@ -1134,7 +1135,6 @@
       app.state.questionIdx = hostNextQuestionIdx();
       app.state.loserId = null;
       app.state.lastThrow = null;
-      lastRenderedQIdx = -1;
 
       app.holdStartedAt = performance.now();
       app.lastTickAt = performance.now();
@@ -1154,7 +1154,7 @@
 
       app.state.remainingMs = Math.max(0, app.state.remainingMs - dt);
 
-      if (app.mode === 'host' && Math.floor((now) / 250) !== Math.floor((now - dt) / 250)) {
+      if (app.mode === 'host' && Math.floor(now / 250) !== Math.floor((now - dt) / 250)) {
         broadcastState();
       }
 
@@ -1184,7 +1184,6 @@
         if (player) player.correctAnswers += 1;
         app.state.canThrow = true;
       } else {
-        // Falsch -> neue Frage
         app.state.questionIdx = hostNextQuestionIdx();
       }
       if (app.mode === 'host') broadcastState();
@@ -1204,22 +1203,20 @@
       if (from) {
         from.holdMs += heldNow;
         from.throws += 1;
-        if (heldNow < from.fastestThrowMs) from.fastestThrowMs = heldNow;
+        if (from.fastestThrowMs === null || heldNow < from.fastestThrowMs) {
+          from.fastestThrowMs = heldNow;
+        }
       }
 
       app.state.isFlying = true;
       app.state.canThrow = false;
-      app.state.lastThrow = {
-        fromId,
-        targetId,
-        nonce: Date.now()
-      };
+      app.state.lastThrow = { fromId, targetId, nonce: Date.now() };
 
       if (app.mode === 'host') broadcastState();
       applySyncedState(app.state);
 
-      // Nach Flugdauer exakt beim Zielspieler landen
-      setTimeout(() => {
+      clearTimeout(throwTimeout);
+      throwTimeout = setTimeout(() => {
         if (app.state.phase !== 'playing') return;
         app.state.holderId = targetId;
         app.state.isFlying = false;
@@ -1249,18 +1246,27 @@
       }, 1600 + Math.random() * 1400);
     }
 
-    // =========================================================================
-    // 10. CLIENT-ANWENDUNG & UI-SYNCHRONISIERUNG
-    // =========================================================================
+    function startClientCountdown() {
+      cancelAnimationFrame(clientRafId);
+      clientLastSyncAt = performance.now();
+      const tick = (now) => {
+        if (app.state.phase !== 'playing' || app.mode !== 'join') return;
+        const dt = now - clientLastSyncAt;
+        clientLastSyncAt = now;
+        app.state.remainingMs = Math.max(0, app.state.remainingMs - dt);
+        updateDangerEffect(app.state.remainingMs);
+        clientRafId = requestAnimationFrame(tick);
+      };
+      clientRafId = requestAnimationFrame(tick);
+    }
+
+    // Client-Sync
     function applySyncedState(newState) {
       app.state = newState;
       syncModeButtonsUI();
-      if (headerModeBtn) {
-        headerModeBtn.disabled = app.mode === 'join';
-        headerModeBtn.classList.toggle('opacity-70', app.mode === 'join');
-      }
+      headerModeBtn.disabled = app.mode === 'join';
+      headerModeBtn.classList.toggle('opacity-70', app.mode === 'join');
 
-      // Im Join-Modus Lobby-Liste aktualisieren
       if (app.mode === 'join' && newState.phase === 'lobby') {
         joinPlayersList.innerHTML = '';
         newState.players.forEach(p => {
@@ -1272,6 +1278,7 @@
       }
 
       if (newState.phase === 'playing') {
+        delete explosionCanvas.dataset.done;
         menuScreen.classList.add('hidden');
         gameScreen.classList.remove('hidden');
         blackoutScreen.classList.remove('visible');
@@ -1279,16 +1286,18 @@
         appRoot.classList.remove('shake-active');
         hudRoomPill.textContent = app.mode === 'local' ? 'LOKAL' : `RAUM ${app.roomCode}`;
 
+        if (app.mode === 'join') startClientCountdown();
+
         renderPlayersCircle();
         updateCenterAndBanner();
         updateDangerEffect(newState.remainingMs);
 
-        // Neue Wurf-Animation abspielen (genau 1x pro nonce)
         if (newState.lastThrow && newState.lastThrow.nonce !== app.lastThrowNonce) {
           app.lastThrowNonce = newState.lastThrow.nonce;
           animateBombThrow(newState.lastThrow.fromId, newState.lastThrow.targetId);
         }
       } else if (newState.phase === 'exploded') {
+        cancelAnimationFrame(clientRafId);
         if (!explosionCanvas.dataset.done) {
           explosionCanvas.dataset.done = '1';
           myBombPanel.classList.add('hidden');
@@ -1389,7 +1398,6 @@
       }
     }
 
-    let lastRenderedQIdx = -1;
     function renderCurrentQuestion() {
       if (lastRenderedQIdx === app.state.questionIdx) return;
       lastRenderedQIdx = app.state.questionIdx;
@@ -1430,7 +1438,6 @@
       });
     }
 
-    // Präzise Wurf-Animation mit getBoundingClientRect() & requestAnimationFrame
     function animateBombThrow(fromId, targetId) {
       const fromEl = document.getElementById('pnode-' + fromId);
       const targetEl = document.getElementById('pnode-' + targetId);
@@ -1491,7 +1498,6 @@
       }
     }
 
-    // Vollbild-Explosion
     function runExplosionAnimation(onDone) {
       explosionCanvas.style.display = 'block';
       const ctx = explosionCanvas.getContext('2d');
@@ -1567,7 +1573,9 @@
       document.getElementById('stat-longest').textContent = longest
         ? `${longest.name} (${(longest.holdMs / 1000).toFixed(1)} s)` : '–';
 
-      const fastest = players.filter(p => p.fastestThrowMs < Infinity).sort((a, b) => a.fastestThrowMs - b.fastestThrowMs)[0];
+      const fastest = players
+        .filter(p => typeof p.fastestThrowMs === 'number' && Number.isFinite(p.fastestThrowMs))
+        .sort((a, b) => a.fastestThrowMs - b.fastestThrowMs)[0];
       document.getElementById('stat-fastest').textContent = fastest
         ? `${fastest.name} (${(fastest.fastestThrowMs / 1000).toFixed(2)} s)` : '–';
 
@@ -1594,8 +1602,7 @@
     }
 
     function returnToMenu() {
-      clearTimeout(app.botTimeout);
-      if (app.rafId) cancelAnimationFrame(app.rafId);
+      stopLoops();
       delete explosionCanvas.dataset.done;
       lastRenderedQIdx = -1;
       explosionCanvas.style.display = 'none';
@@ -1604,6 +1611,11 @@
       dangerOverlay.classList.remove('danger-pulsing');
       gameScreen.classList.add('hidden');
       menuScreen.classList.remove('hidden');
+      if (app.mode === 'host' && peer && !peer.destroyed) {
+        app.state.phase = 'lobby';
+        updateHostLobbyUI();
+        broadcastState();
+      }
     }
 
     document.getElementById('leave-game-btn').addEventListener('click', returnToMenu);
