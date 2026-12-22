@@ -9,6 +9,12 @@
       "thumbnail": "./games/Achtung%20bombe/cover.jpg"
     },
     {
+      "name": "Canvas",
+      "title": "Canvas",
+      "url": "./games/Canvas/index.html",
+      "path": "./games/Canvas/index.html"
+    },
+    {
       "name": "DuckThrow",
       "title": "DuckThrow",
       "url": "./games/DuckThrow/index.html",
