@@ -1,1 +1,125 @@
 
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101512">
+<title>Canvas Community</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#0d110f;--panel:#171d19;--panel2:#202923;--line:#2b3830;--muted:#9ba99f;--green:#a6f36b;--text:#f2f7f2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+button,input{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 13px;cursor:pointer}button:active{transform:scale(.98)}button.primary{background:var(--green);color:#14200f;border-color:var(--green);font-weight:750}button.active{outline:2px solid var(--green);border-color:var(--green)}button:disabled{opacity:.45;cursor:not-allowed}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0d110fee;backdrop-filter:blur(16px);z-index:5}
+.brand{font-weight:850;letter-spacing:-.6px;font-size:19px}.brand span{color:var(--green)}.head-actions{display:flex;gap:9px;align-items:center}
+main{max-width:1450px;margin:auto;padding:28px 22px 60px}.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:24px}.eyebrow{color:var(--green);font-size:11px;letter-spacing:1.8px;font-weight:800}.intro h1{font-size:clamp(28px,5vw,43px);letter-spacing:-1.7px;margin:6px 0}.intro p{color:var(--muted);margin:0}.stats{color:var(--muted);font-size:13px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;transition:.18s}.tile:hover{transform:translateY(-3px);border-color:#50634f}.tile img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#fff}.tile-info{padding:12px 14px}.tile-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile-meta{color:var(--muted);font-size:12px;margin-top:4px}.empty{grid-column:1/-1;text-align:center;padding:65px 20px;border:1px dashed var(--line);border-radius:20px;color:var(--muted)}
+.modal{position:fixed;inset:0;background:#000b;z-index:10;display:none;align-items:center;justify-content:center;padding:14px}.modal.show{display:flex}.editor{width:min(1200px,100%);height:min(900px,96dvh);background:var(--panel);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+.editor-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line)}.editor-top input{background:#0e1410;border:1px solid var(--line);border-radius:10px;color:white;padding:10px;width:min(280px,48vw)}
+.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);background:#121814}.toolgroup{display:flex;gap:5px;align-items:center;padding-right:9px;margin-right:3px;border-right:1px solid var(--line)}.tool{padding:8px 10px;font-size:13px}.toolbar label{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}.toolbar input[type=range]{width:90px;accent-color:var(--green)}.toolbar input[type=color]{width:32px;height:30px;padding:0;border:0;background:none}
+.canvas-wrap{flex:1;min-height:0;background:#dfe4df;display:flex;align-items:center;justify-content:center;padding:12px;overflow:hidden;touch-action:none}.canvas-stage{width:min(100%,1000px);aspect-ratio:4/3;max-height:100%;position:relative;background:white;box-shadow:0 5px 35px #0005}.canvas-stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.editor-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 15px;border-top:1px solid var(--line)}.hint{color:var(--muted);font-size:12px}.bottom-actions{display:flex;gap:8px}
+@media(max-width:650px){header{padding:0 13px}.brand{font-size:16px}main{padding:20px 13px 45px}.intro{align-items:start;flex-direction:column}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{border-radius:13px}.tile-info{padding:9px}.tile-title{font-size:13px}.tile-meta{font-size:10px}.editor{height:98dvh;border-radius:14px}.editor-top{padding:9px}.toolbar{gap:5px;padding:7px}.tool{padding:7px 8px;font-size:12px}.toolgroup{padding-right:5px}.toolbar input[type=range]{width:65px}.editor-bottom{padding:9px}.hint{display:none}.bottom-actions button{padding:9px}}
+</style>
+</head>
+<body>
+<header><div class="brand">CANVAS<span>CLUB</span></div><div class="head-actions"><button id="refreshBtn">↻ Aktualisieren</button><button class="primary" id="newBtn">＋ Neuer Canvas</button></div></header>
+<main>
+ <section class="intro"><div><div class="eyebrow">DIE GEMEINSAME GALERIE</div><h1>Ideen werden Bilder.</h1><p>Male etwas und teile es mit allen in der Community.</p></div><div class="stats" id="count">Galerie wird geladen …</div></section>
+ <section class="gallery" id="gallery"><div class="empty">Bilder werden geladen …</div></section>
+</main>
+<div class="modal" id="modal">
+ <section class="editor">
+  <div class="editor-top"><input id="artTitle" maxlength="70" placeholder="Titel deines Bildes"><div class="bottom-actions"><button id="closeBtn">Schließen</button></div></div>
+  <div class="toolbar">
+   <div class="toolgroup" id="tools">
+    <button class="tool active" data-tool="pen">✎ Stift</button><button class="tool" data-tool="brush">🖌 Pinsel</button><button class="tool" data-tool="marker">▰ Marker</button><button class="tool" data-tool="eraser">⌫ Radierer</button>
+    <button class="tool" data-tool="line">╱ Linie</button><button class="tool" data-tool="rect">□ Rechteck</button><button class="tool" data-tool="circle">◯ Kreis</button><button class="tool" data-tool="text">T Text</button>
+   </div>
+   <div class="toolgroup"><label>Farbe <input type="color" id="color" value="#18251c"></label><label>Größe <input type="range" id="size" min="1" max="60" value="6"></label><span id="sizeVal" class="hint">6 px</span></div>
+   <div class="toolgroup"><button class="tool" id="undoBtn">↶</button><button class="tool" id="redoBtn">↷</button><button class="tool" id="clearBtn">Alles löschen</button></div>
+  </div>
+  <div class="canvas-wrap"><div class="canvas-stage"><canvas id="paint" width="1200" height="900"></canvas></div></div>
+  <div class="editor-bottom"><div class="hint">Tipp: Auf Touchscreens mit Finger oder Apple Pencil malen.</div><div class="bottom-actions"><button id="downloadBtn">↓ PNG</button><button class="primary" id="saveBtn">Bild veröffentlichen</button></div></div>
+ </section>
+</div>
+<script>
+const SUPABASE_URL = "https://ubdrjwlqaxjjxgomdfse.supabase.co";
+const SUPABASE_KEY = "sb_publishable_q-Osb3GCEnmwnM7ovyQ2Ww_nWViMZ6s";
+const BUCKET = "community-art";
+const TABLE = "artworks";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const modal=$("modal"), canvas=$("paint"), ctx=canvas.getContext("2d");
+let tool="pen", drawing=false, start=null, snapshot=null, history=[], future=[];
+function whiteCanvas(){ctx.save();ctx.globalCompositeOperation="source-over";ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()}
+function remember(){history.push(canvas.toDataURL());if(history.length>35)history.shift();future=[];updateHistory()}
+function restore(data){const im=new Image();im.onload=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0);};im.src=data}
+function updateHistory(){$("undoBtn").disabled=!history.length;$("redoBtn").disabled=!future.length}
+function resetCanvas(){whiteCanvas();history=[];future=[];remember();$("artTitle").value="";updateHistory()}
+function setTool(t){tool=t;document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===t))}
+document.querySelectorAll("[data-tool]").forEach(b=>b.addEventListener("click",()=>setTool(b.dataset.tool)));
+$("size").addEventListener("input",e=>$("sizeVal").textContent=e.target.value+" px");
+$("newBtn").onclick=()=>{resetCanvas();modal.classList.add("show")};
+$("closeBtn").onclick=()=>modal.classList.remove("show");
+$("undoBtn").onclick=()=>{if(history.length>1){future.push(history.pop());restore(history[history.length-1]);updateHistory()}};
+$("redoBtn").onclick=()=>{if(future.length){const v=future.pop();history.push(v);restore(v);updateHistory()}};
+$("clearBtn").onclick=()=>{remember();whiteCanvas();remember()};
+$("downloadBtn").onclick=()=>{const a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download="mein-bild.png";a.click()};
+function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+function drawShape(p){ctx.beginPath();if(tool==="line"){ctx.moveTo(start.x,start.y);ctx.lineTo(p.x,p.y);ctx.stroke()}else if(tool==="rect"){ctx.strokeRect(start.x,start.y,p.x-start.x,p.y-start.y)}else if(tool==="circle"){const rx=(p.x-start.x)/2,ry=(p.y-start.y)/2;ctx.ellipse(start.x+rx,start.y+ry,Math.abs(rx),Math.abs(ry),0,0,Math.PI*2);ctx.stroke()}}
+canvas.addEventListener("pointerdown",e=>{
+ if(tool==="text"){const p=pos(e),txt=prompt("Welchen Text möchtest du einfügen?");if(txt){remember();ctx.save();ctx.fillStyle=$("color").value;ctx.font=`${Math.max(18,Number($("size").value)*4)}px system-ui`;ctx.fillText(txt,p.x,p.y);ctx.restore();remember()}return}
+ canvas.setPointerCapture(e.pointerId);drawing=true;start=pos(e);snapshot=ctx.getImageData(0,0,canvas.width,canvas.height);
+ ctx.lineCap="round";ctx.lineJoin="round";ctx.lineWidth=Number($("size").value);ctx.strokeStyle=$("color").value;ctx.fillStyle=$("color").value;
+ if(tool==="pen"||tool==="brush"||tool==="marker"||tool==="eraser"){ctx.beginPath();ctx.moveTo(start.x,start.y)}
+});
+canvas.addEventListener("pointermove",e=>{
+ if(!drawing)return;const p=pos(e);
+ if(["line","rect","circle"].includes(tool)){ctx.putImageData(snapshot,0,0);ctx.save();ctx.strokeStyle=$("color").value;ctx.lineWidth=Number($("size").value);drawShape(p);ctx.restore();return}
+ ctx.save();
+ if(tool==="eraser"){ctx.globalCompositeOperation="destination-out";ctx.lineWidth=Number($("size").value)*2}
+ else if(tool==="marker"){ctx.globalAlpha=.28;ctx.lineWidth=Number($("size").value)*3}
+ else if(tool==="brush"){ctx.globalAlpha=.65;ctx.lineWidth=Number($("size").value)*1.8}
+ ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore();
+});
+function endDraw(){if(drawing){drawing=false;remember()}}
+canvas.addEventListener("pointerup",endDraw);canvas.addEventListener("pointercancel",endDraw);canvas.addEventListener("pointerleave",e=>{if(drawing&&e.buttons===0)endDraw()});
+
+async function loadGallery(){
+ $("gallery").innerHTML='<div class="empty">Galerie wird geladen …</div>';
+ const {data,error}=await db.from(TABLE).select("id,title,author,image_url,created_at").order("created_at",{ascending:false}).limit(150);
+ if(error){$("gallery").innerHTML='<div class="empty">Verbindung fehlgeschlagen: '+escapeHtml(error.message)+'</div>';return}
+ $("count").textContent=data.length+" Bilder";
+ if(!data.length){$("gallery").innerHTML='<div class="empty">Noch keine Bilder vorhanden. Erstelle den ersten Canvas.</div>';return}
+ $("gallery").innerHTML=data.map(a=>`<article class="tile" data-image="${encodeURIComponent(a.image_url)}"><img loading="lazy" src="${escapeAttr(a.image_url)}" alt=""><div class="tile-info"><div class="tile-title">${escapeHtml(a.title||"Ohne Titel")}</div><div class="tile-meta">von ${escapeHtml(a.author||"Anonym")} · ${new Date(a.created_at).toLocaleDateString("de-DE")}</div></div></article>`).join("");
+ document.querySelectorAll(".tile").forEach(tile=>tile.onclick=()=>{const w=window.open("","_blank");if(w){w.document.write(`<title>Bild ansehen</title><body style="margin:0;background:#111;display:grid;place-items:center;min-height:100vh"><img style="max-width:100%;max-height:100vh;object-fit:contain" src="${decodeURIComponent(tile.dataset.image)}"></body>`)}});
+}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function escapeAttr(s){return escapeHtml(s)}
+$("refreshBtn").onclick=loadGallery;
+$("saveBtn").onclick=async()=>{
+ const btn=$("saveBtn");btn.disabled=true;btn.textContent="Wird gespeichert …";
+ try{
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+  if(!blob)throw new Error("Das Bild konnte nicht exportiert werden.");
+  const id=crypto.randomUUID(),path=`${id}.png`;
+  const {error:uploadError}=await db.storage.from(BUCKET).upload(path,blob,{contentType:"image/png",upsert:false});
+  if(uploadError)throw uploadError;
+  const {data:pub}=db.storage.from(BUCKET).getPublicUrl(path);
+  const title=$("artTitle").value.trim()||"Ohne Titel";
+  const author=(localStorage.getItem("canvasclub-author")||"Anonym").slice(0,40);
+  const {error:insertError}=await db.from(TABLE).insert({title,author,image_url:pub.publicUrl,storage_path:path});
+  if(insertError)throw insertError;
+  modal.classList.remove("show");await loadGallery();alert("Dein Bild wurde veröffentlicht.");
+ }catch(err){alert("Speichern fehlgeschlagen: "+(err.message||err))}
+ finally{btn.disabled=false;btn.textContent="Bild veröffentlichen"}
+};
+whiteCanvas();remember();loadGallery();
+if(!localStorage.getItem("canvasclub-author")){const n=prompt("Wie möchtest du in der Galerie heißen? (optional)");if(n&&n.trim())localStorage.setItem("canvasclub-author",n.trim().slice(0,40))}
+db.channel("artworks-live").on("postgres_changes",{event:"INSERT",schema:"public",table:TABLE},()=>loadGallery()).subscribe();
+</script>
+</body>
+</html>
