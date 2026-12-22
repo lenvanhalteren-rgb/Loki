@@ -12,7 +12,9 @@
       "name": "Canvas",
       "title": "Canvas",
       "url": "./games/Canvas/index.html",
-      "path": "./games/Canvas/index.html"
+      "path": "./games/Canvas/index.html",
+      "cover": "./games/Canvas/cover.jpg",
+      "thumbnail": "./games/Canvas/cover.jpg"
     },
     {
       "name": "DuckThrow",
