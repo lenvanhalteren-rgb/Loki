@@ -49,6 +49,12 @@
       "thumbnail": "./games/Nicht%20Versch%C3%BCtten/cover.jpg"
     },
     {
+      "name": "Press the Button",
+      "title": "Press the Button",
+      "url": "./games/Press%20the%20Button/index.html",
+      "path": "./games/Press%20the%20Button/index.html"
+    },
+    {
       "name": "SkyRaceMulti",
       "title": "SkyRaceMulti",
       "url": "./games/SkyRaceMulti/index.html",
