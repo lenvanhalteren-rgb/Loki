@@ -52,7 +52,9 @@
       "name": "Press the Button",
       "title": "Press the Button",
       "url": "./games/Press%20the%20Button/index.html",
-      "path": "./games/Press%20the%20Button/index.html"
+      "path": "./games/Press%20the%20Button/index.html",
+      "cover": "./games/Press%20the%20Button/cover.jpg",
+      "thumbnail": "./games/Press%20the%20Button/cover.jpg"
     },
     {
       "name": "SkyRaceMulti",
