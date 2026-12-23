@@ -1,61 +1,59 @@
 {
-  "updatedAt": 1798027287594,
+  "updatedAt": 1798027386954,
   "games": [
     {
       "name": "Achtung bombe",
       "path": "games/Achtung%20bombe/",
       "url": "games/Achtung%20bombe/",
       "cover": "games/Achtung%20bombe/cover.jpg",
-      "updatedAt": 1798027285773
+      "updatedAt": 1798027386758
     },
     {
       "name": "Canvas",
       "path": "games/Canvas/",
       "url": "games/Canvas/",
       "cover": "games/Canvas/cover.jpg",
-      "updatedAt": 1798027285774
+      "updatedAt": 1798027386758
     },
     {
       "name": "DuckThrow",
       "path": "games/DuckThrow/",
       "url": "games/DuckThrow/",
       "cover": "games/DuckThrow/cover.jpg",
-      "updatedAt": 1798027285778
+      "updatedAt": 1798027386761
     },
     {
       "name": "Himmelsaufstieg",
       "path": "games/Himmelsaufstieg/",
       "url": "games/Himmelsaufstieg/",
       "cover": "games/Himmelsaufstieg/cover.jpg",
-      "updatedAt": 1798027285781
+      "updatedAt": 1798027386763
     },
     {
       "name": "minigames",
       "path": "games/minigames/",
       "url": "games/minigames/",
       "cover": "games/minigames/cover.jpg",
-      "updatedAt": 1798027285791
+      "updatedAt": 1798027386772
     },
     {
       "name": "Nicht Verschütten",
       "path": "games/Nicht%20Versch%C3%BCtten/",
       "url": "games/Nicht%20Versch%C3%BCtten/",
       "cover": "games/Nicht%20Versch%C3%BCtten/IMG_2133.jpeg",
-      "updatedAt": 1798027285785
+      "updatedAt": 1798027386767
     },
     {
       "name": "Press the Button",
       "path": "games/Press%20the%20Button/",
       "url": "games/Press%20the%20Button/",
       "cover": "games/Press%20the%20Button/cover.jpg",
-      "updatedAt": 1798027285789
+      "updatedAt": 1798027386770
     },
     {
       "name": "SkyRaceMulti",
       "path": "games/SkyRaceMulti/",
-      "url": "games/SkyRaceMulti/",
-      "cover": "games/SkyRaceMulti/cover.jpg",
-      "updatedAt": 1798027285789
+      "url": "games/SkyRaceMulti/"
     }
   ]
 }
