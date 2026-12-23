@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Press the Button</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* Grundlayout, Touch-Optimierung & dunkler Türkis-Schwarz-Verlauf */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020b0d;
+            background-image:
+                radial-gradient(circle at 75% 22%, rgba(20, 184, 166, 0.28) 0%, transparent 52%),
+                radial-gradient(circle at 20% 80%, rgba(13, 148, 136, 0.22) 0%, transparent 55%),
+                radial-gradient(circle at 50% 50%, #051c20 0%, #02090a 100%);
+            color: #fafafa;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* Taktiler roter 3D-Button mit weißem Außenring */
+        .arcade-btn-wrapper {
+            position: relative;
+            width: min(74vw, 310px);
+            height: min(74vw, 310px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .arcade-btn-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background: linear-gradient(145deg, #f8fafc 0%, #e2e8f0 55%, #cbd5e1 100%);
+            box-shadow:
+                0 24px 60px rgba(0, 0, 0, 0.78),
+                0 0 42px rgba(20, 184, 166, 0.16),
+                inset 0 4px 10px rgba(255, 255, 255, 0.95),
+                inset 0 -8px 16px rgba(15, 23, 42, 0.28);
+            padding: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .arcade-btn {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 9999px;
+            border: none;
+            cursor: pointer;
+            outline: none;
+            touch-action: manipulation;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fef2f2;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            background:
+                radial-gradient(circle at 38% 28%, #ff7b6b 0%, #ef4444 36%, #dc2626 68%, #991b1b 100%);
+            box-shadow:
+                0 14px 0 #7f1d1d,
+                0 24px 36px rgba(153, 27, 27, 0.52),
+                inset 0 10px 18px rgba(255, 255, 255, 0.34),
+                inset 0 -10px 18px rgba(69, 10, 10, 0.45);
+            transform: translateY(-8px);
+            transition:
+                transform 0.09s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.09s ease,
+                filter 0.15s ease;
+        }
+
+        /* Glanz-Highlight auf der roten Kuppel */
+        .arcade-btn::before {
+            content: '';
+            position: absolute;
+            top: 11%;
+            left: 20%;
+            width: 48%;
+            height: 22%;
+            border-radius: 9999px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0) 100%);
+            transform: rotate(-18deg);
+            pointer-events: none;
+        }
+
+        .arcade-btn:hover:not(:disabled) {
+            filter: brightness(1.06);
+        }
+
+        .arcade-btn:active:not(:disabled),
+        .arcade-btn.is-pressed {
+            transform: translateY(4px);
+            box-shadow:
+                0 2px 0 #7f1d1d,
+                0 8px 18px rgba(153, 27, 27, 0.4),
+                inset 0 6px 16px rgba(69, 10, 10, 0.42);
+        }
+
+        /* Game Over (dunkler, gedrückter Zustand) */
+        .arcade-btn.is-lost {
+            background:
+                radial-gradient(circle at 40% 30%, #b91c1c 0%, #7f1d1d 65%, #450a0a 100%);
+            color: #fecaca;
+            box-shadow:
+                0 6px 0 #2a0606,
+                0 14px 26px rgba(0, 0, 0, 0.5),
+                inset 0 6px 14px rgba(0, 0, 0, 0.45);
+            transform: translateY(2px);
+        }
+
+        /* Erfolgs-Puls-Ring */
+        @keyframes successPulse {
+            0% { transform: scale(1); opacity: 0.9; }
+            100% { transform: scale(1.36); opacity: 0; }
+        }
+
+        .pulse-ring {
+            position: absolute;
+            inset: 14px;
+            border-radius: 9999px;
+            border: 4px solid #2dd4bf;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .pulse-ring.animate {
+            animation: successPulse 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Screen Shake Animation */
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-12px, 6px) rotate(-1deg); }
+            30% { transform: translate(12px, -8px) rotate(1deg); }
+            45% { transform: translate(-10px, -4px) rotate(-0.8deg); }
+            60% { transform: translate(10px, 6px) rotate(0.8deg); }
+            75% { transform: translate(-6px, 4px) rotate(-0.4deg); }
+            90% { transform: translate(4px, -2px) rotate(0.4deg); }
+        }
+
+        .shake-active {
+            animation: screenShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        /* Roter Flash Overlay */
+        @keyframes redFlash {
+            0% { opacity: 0.68; }
+            100% { opacity: 0; }
+        }
+
+        #flashOverlay {
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        #flashOverlay.flash {
+            animation: redFlash 0.5s ease-out forwards;
+        }
+
+        /* Score Pop Animation */
+        @keyframes popText {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .pop-animate {
+            animation: popText 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Schwebendes +1 */
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -72px) scale(1.3); }
+        }
+
+        .floating-plus {
+            position: absolute;
+            top: -4px;
+            left: 50%;
+            font-weight: 900;
+            font-size: 1.65rem;
+            color: #5eead4;
+            pointer-events: none;
+            text-shadow: 0 2px 14px rgba(45, 212, 191, 0.65);
+            animation: floatUp 0.65s ease-out forwards;
+            z-index: 30;
+        }
+
+        /* Modal Einblende-Animation */
+        @keyframes modalIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-card-animate {
+            animation: modalIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-full flex flex-col justify-between items-center relative">
+
+    <!-- Roter Flash bei Verlust -->
+    <div id="flashOverlay" class="fixed inset-0 bg-red-600 z-40"></div>
+
+    <!-- Sound Toggle (oben rechts) -->
+    <button id="soundToggle" type="button" aria-label="Sound umschalten"
+        class="fixed top-4 right-4 z-30 p-3 rounded-2xl bg-black/40 border border-teal-500/25 text-teal-200/80 hover:text-white active:scale-95 transition backdrop-blur-md">
+        <svg id="soundOnIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <svg id="soundOffIcon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+    </button>
+
+    <!-- Hauptcontainer für Screen-Shake -->
+    <main id="gameContainer" class="w-full max-w-md h-full flex flex-col justify-between items-center px-6 py-8 sm:py-10">
+
+        <!-- OBEN: Überlebenswahrscheinlichkeit -->
+        <header class="w-full flex flex-col items-center text-center pt-1">
+            <span class="text-xs sm:text-sm font-semibold uppercase tracking-[0.22em] text-teal-200/75 mb-2">
+                Überlebenschance
+            </span>
+            <div id="probDisplay" class="text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-orange-400 drop-shadow-[0_4px_18px_rgba(251,146,60,0.35)] transition-colors duration-300">
+                100 %
+            </div>
+            <!-- Fortschrittsbalken -->
+            <div class="w-full max-w-[260px] h-2 bg-black/45 border border-teal-500/20 rounded-full overflow-hidden mt-3.5">
+                <div id="probBar" class="h-full bg-gradient-to-r from-teal-400 to-emerald-400 rounded-full transition-all duration-300 ease-out" style="width: 100%;"></div>
+            </div>
+            <p id="statusText" class="mt-3 text-sm font-medium text-teal-100/70 h-5 transition-all">
+                Jeder Klick halbiert die Chance.
+            </p>
+        </header>
+
+        <!-- MITTE: Großer taktiler roter 3D-Button mit weißem Ring -->
+        <section class="relative flex items-center justify-center my-2">
+            <div class="arcade-btn-wrapper">
+                <div id="pulseRing" class="pulse-ring"></div>
+                <div class="arcade-btn-ring">
+                    <button id="mainBtn" type="button" class="arcade-btn" aria-label="Knopf drücken">
+                        <span id="btnLabel" class="text-3xl sm:text-4xl font-black tracking-[0.12em] uppercase drop-shadow-[0_2px_6px_rgba(69,10,10,0.55)]">
+                            DRÜCKEN
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- UNTEN: Score & Highscore -->
+        <footer class="w-full">
+            <div class="grid grid-cols-2 gap-3.5">
+                <div class="rounded-2xl bg-black/45 border border-teal-500/25 px-4 py-3.5 text-center backdrop-blur-md shadow-lg">
+                    <div class="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-200/65 mb-1">
+                        Score
+                    </div>
+                    <div id="scoreDisplay" class="text-3xl sm:text-4xl font-black tabular-nums text-white">
+                        0
+                    </div>
+                </div>
+                <div class="rounded-2xl bg-black/45 border border-teal-500/25 px-4 py-3.5 text-center backdrop-blur-md shadow-lg">
+                    <div class="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-200/65 mb-1">
+                        Highscore
+                    </div>
+                    <div id="highscoreDisplay" class="text-3xl sm:text-4xl font-black tabular-nums text-teal-300">
+                        0
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- GAME OVER MODAL -->
+    <div id="gameOverModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-card-animate w-full max-w-sm rounded-3xl bg-[#07191c] border border-teal-500/30 p-6 shadow-2xl shadow-black/80 text-center">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                </svg>
+            </div>
+            <h2 class="text-2xl font-black tracking-tight text-white">Game Over!</h2>
+            <p class="text-sm font-medium text-teal-200/70 mt-1 mb-5">Das Glück war diesmal nicht auf deiner Seite.</p>
+
+            <!-- End-Score, Highscore & Gesamtchance -->
+            <div class="grid grid-cols-2 gap-3 mb-3">
+                <div class="rounded-2xl bg-black/45 border border-teal-500/20 p-3">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-teal-200/60">Score</div>
+                    <div id="modalScore" class="text-3xl font-black text-white tabular-nums mt-0.5">0</div>
+                </div>
+                <div class="rounded-2xl bg-black/45 border border-teal-500/20 p-3">
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-teal-200/60">Highscore</div>
+                    <div id="modalHighscore" class="text-3xl font-black text-teal-300 tabular-nums mt-0.5">0</div>
+                </div>
+            </div>
+
+            <div class="rounded-2xl bg-black/45 border border-teal-500/20 p-3 mb-5">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-teal-200/60 mb-1">Erreichte Gesamtchance</div>
+                <div id="modalChance" class="text-lg font-black text-orange-400 tabular-nums">1 zu 1</div>
+            </div>
+
+            <!-- Neustart Button -->
+            <button id="modalRetryBtn" type="button"
+                class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white font-black text-sm tracking-wide shadow-lg shadow-red-600/30 active:scale-[0.98] transition">
+                Nochmal spielen
+            </button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // === ZUSTANDSVARIABLEN ===
+            let score = 0;
+            let probability = 100; // Startet bei 100 %
+            let highscore = 0;
+            let isLost = false;
+            let soundEnabled = true;
+            let audioCtx = null;
+
+            const STORAGE_KEY = 'press_the_button_highscore_v1';
+
+            // === DOM ELEMENTE ===
+            const gameContainer = document.getElementById('gameContainer');
+            const flashOverlay = document.getElementById('flashOverlay');
+            const probDisplay = document.getElementById('probDisplay');
+            const probBar = document.getElementById('probBar');
+            const statusText = document.getElementById('statusText');
+            const mainBtn = document.getElementById('mainBtn');
+            const btnLabel = document.getElementById('btnLabel');
+            const pulseRing = document.getElementById('pulseRing');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const highscoreDisplay = document.getElementById('highscoreDisplay');
+            const soundToggle = document.getElementById('soundToggle');
+            const soundOnIcon = document.getElementById('soundOnIcon');
+            const soundOffIcon = document.getElementById('soundOffIcon');
+
+            // Modal Elemente
+            const gameOverModal = document.getElementById('gameOverModal');
+            const modalScore = document.getElementById('modalScore');
+            const modalHighscore = document.getElementById('modalHighscore');
+            const modalChance = document.getElementById('modalChance');
+            const modalRetryBtn = document.getElementById('modalRetryBtn');
+
+            // === HIGHSCORE LADEN & SPEICHERN ===
+            function loadHighscore() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved !== null) {
+                        const parsed = parseInt(saved, 10);
+                        if (!isNaN(parsed) && parsed >= 0) {
+                            highscore = parsed;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('localStorage nicht verfügbar:', err);
+                }
+                highscoreDisplay.textContent = highscore.toString();
+            }
+
+            function saveHighscore(newScore) {
+                if (newScore > highscore) {
+                    highscore = newScore;
+                    highscoreDisplay.textContent = highscore.toString();
+                    triggerPop(highscoreDisplay);
+                    try {
+                        localStorage.setItem(STORAGE_KEY, highscore.toString());
+                    } catch (err) {
+                        console.warn('Highscore konnte nicht gespeichert werden:', err);
+                    }
+                }
+            }
+
+            // === WEB AUDIO API SOUNDS ===
+            function initAudio() {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        audioCtx = new AudioContext();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }
+
+            // Kurzer mechanischer Klick-Sound
+            function playClickSound() {
+                if (!soundEnabled || !audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(70, now + 0.045);
+
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.055);
+            }
+
+            // Erfolgs-Sound (Tonhöhe steigt mit der Streak)
+            function playSuccessSound(currentScore) {
+                if (!soundEnabled || !audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                const baseFreq = Math.min(340 + currentScore * 45, 980);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(baseFreq, now + 0.02);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.11);
+
+                gain.gain.setValueAtTime(0.22, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + 0.02);
+                osc.stop(now + 0.17);
+            }
+
+            // Dramatischer Game-Over-Sound
+            function playFailSound() {
+                if (!soundEnabled || !audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(165, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.42);
+
+                gain.gain.setValueAtTime(0.26, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.48);
+            }
+
+            // === PROZENTZAHL FORMATIEREN (Deutsch mit Komma) ===
+            function formatProbability(value) {
+                if (value >= 100) return '100 %';
+                if (value <= 0) return '0 %';
+                if (value >= 1) {
+                    return value.toLocaleString('de-DE', {
+                        maximumFractionDigits: 4,
+                        minimumFractionDigits: 0
+                    }) + ' %';
+                }
+                if (value >= 0.000001) {
+                    return value.toLocaleString('de-DE', {
+                        maximumFractionDigits: 8,
+                        minimumFractionDigits: 0
+                    }) + ' %';
+                }
+                return value.toExponential(2).replace('.', ',') + ' %';
+            }
+
+            // === UI HILFSFUNKTIONEN ===
+            function triggerPop(el) {
+                el.classList.remove('pop-animate');
+                void el.offsetWidth;
+                el.classList.add('pop-animate');
+            }
+
+            function spawnFloatingPlus() {
+                const plus = document.createElement('span');
+                plus.className = 'floating-plus';
+                plus.textContent = '+1';
+                mainBtn.parentElement.appendChild(plus);
+                plus.addEventListener('animationend', () => plus.remove());
+            }
+
+            function triggerPulseRing() {
+                pulseRing.classList.remove('animate');
+                void pulseRing.offsetWidth;
+                pulseRing.classList.add('animate');
+            }
+
+            function updateProbabilityColor() {
+                if (probability > 25) {
+                    probDisplay.className = 'text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-orange-400 drop-shadow-[0_4px_18px_rgba(251,146,60,0.35)] transition-colors duration-300';
+                    probBar.className = 'h-full bg-gradient-to-r from-teal-400 to-emerald-400 rounded-full transition-all duration-300 ease-out';
+                } else if (probability > 6.25) {
+                    probDisplay.className = 'text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-amber-400 drop-shadow-[0_4px_18px_rgba(251,191,36,0.35)] transition-colors duration-300';
+                    probBar.className = 'h-full bg-gradient-to-r from-amber-400 to-orange-400 rounded-full transition-all duration-300 ease-out';
+                } else {
+                    probDisplay.className = 'text-4xl sm:text-5xl font-black tracking-tight tabular-nums text-red-400 drop-shadow-[0_4px_18px_rgba(248,113,113,0.4)] transition-colors duration-300';
+                    probBar.className = 'h-full bg-gradient-to-r from-red-500 to-orange-500 rounded-full transition-all duration-300 ease-out';
+                }
+            }
+
+            function updateUI() {
+                probDisplay.textContent = formatProbability(probability);
+                probBar.style.width = `${Math.max(probability, isLost ? 0 : 2)}%`;
+                scoreDisplay.textContent = score.toString();
+                if (!isLost) {
+                    updateProbabilityColor();
+                }
+            }
+
+            // === SPIEL-LOGIK ===
+            function resetGame() {
+                isLost = false;
+                score = 0;
+                probability = 100;
+
+                gameOverModal.classList.add('hidden');
+                mainBtn.classList.remove('is-lost');
+                btnLabel.textContent = 'DRÜCKEN';
+                statusText.textContent = 'Jeder Klick halbiert die Chance.';
+                statusText.className = 'mt-3 text-sm font-medium text-teal-100/70 h-5 transition-all';
+
+                updateUI();
+            }
+
+            function showGameOverModal() {
+                modalScore.textContent = score.toString();
+                modalHighscore.textContent = highscore.toString();
+
+                if (score <= 0) {
+                    modalChance.textContent = '0 % (sofort raus)';
+                } else {
+                    const ratio = Math.pow(2, score - 1).toLocaleString('de-DE');
+                    const runPercent = formatProbability(Math.pow(0.5, score - 1) * 100);
+                    modalChance.textContent = `1 zu ${ratio} (${runPercent})`;
+                }
+
+                gameOverModal.classList.remove('hidden');
+            }
+
+            function handlePress() {
+                initAudio();
+
+                if (isLost) {
+                    resetGame();
+                    return;
+                }
+
+                playClickSound();
+                const roll = Math.random() * 100;
+
+                if (roll < probability) {
+                    // ERFOLG!
+                    score += 1;
+                    probability = probability / 2;
+
+                    playSuccessSound(score);
+                    triggerPulseRing();
+                    spawnFloatingPlus();
+                    triggerPop(scoreDisplay);
+                    triggerPop(probDisplay);
+                    saveHighscore(score);
+
+                    statusText.textContent = score === 1 ? 'Guter Start!' : `Stark! ${score}× überlebt.`;
+                    statusText.className = 'mt-3 text-sm font-semibold text-teal-300 h-5 transition-all';
+
+                    updateUI();
+                } else {
+                    // VERLOREN!
+                    isLost = true;
+                    playFailSound();
+
+                    // Screen Shake & Roter Flash
+                    gameContainer.classList.remove('shake-active');
+                    flashOverlay.classList.remove('flash');
+                    void gameContainer.offsetWidth;
+                    gameContainer.classList.add('shake-active');
+                    flashOverlay.classList.add('flash');
+
+                    mainBtn.classList.add('is-lost');
+                    btnLabel.textContent = 'BOOM!';
+
+                    probDisplay.className = 'text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-red-500 transition-colors duration-200';
+                    probBar.className = 'h-full bg-red-600 rounded-full transition-all duration-200 ease-out';
+                    statusText.textContent = 'Game Over!';
+                    statusText.className = 'mt-3 text-sm font-semibold text-red-400 h-5 transition-all';
+
+                    showGameOverModal();
+                }
+            }
+
+            // === EVENT LISTENER ===
+            mainBtn.addEventListener('click', handlePress);
+            modalRetryBtn.addEventListener('click', () => {
+                initAudio();
+                resetGame();
+            });
+
+            soundToggle.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundOnIcon.classList.toggle('hidden', !soundEnabled);
+                soundOffIcon.classList.toggle('hidden', soundEnabled);
+            });
+
+            // Leertaste / Enter Unterstützung für Desktop
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    e.preventDefault();
+                    mainBtn.classList.add('is-pressed');
+                    handlePress();
+                    setTimeout(() => mainBtn.classList.remove('is-pressed'), 100);
+                }
+            });
+
+            // === INITIALISIERUNG ===
+            loadHighscore();
+            updateUI();
+        })();
+    </script>
+</body>
+</html>
