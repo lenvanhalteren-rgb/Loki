@@ -1,68 +1,61 @@
 {
+  "updatedAt": 1798027239037,
   "games": [
     {
       "name": "Achtung bombe",
-      "title": "Achtung bombe",
-      "url": "./games/Achtung%20bombe/index.html",
-      "path": "./games/Achtung%20bombe/index.html",
-      "cover": "./games/Achtung%20bombe/cover.jpg",
-      "thumbnail": "./games/Achtung%20bombe/cover.jpg"
+      "path": "games/Achtung%20bombe/",
+      "url": "games/Achtung%20bombe/",
+      "cover": "games/Achtung%20bombe/cover.jpg",
+      "updatedAt": 1798027238533
     },
     {
       "name": "Canvas",
-      "title": "Canvas",
-      "url": "./games/Canvas/index.html",
-      "path": "./games/Canvas/index.html",
-      "cover": "./games/Canvas/cover.jpg",
-      "thumbnail": "./games/Canvas/cover.jpg"
+      "path": "games/Canvas/",
+      "url": "games/Canvas/",
+      "cover": "games/Canvas/cover.jpg",
+      "updatedAt": 1798027238534
     },
     {
       "name": "DuckThrow",
-      "title": "DuckThrow",
-      "url": "./games/DuckThrow/index.html",
-      "path": "./games/DuckThrow/index.html",
-      "cover": "./games/DuckThrow/cover.jpg",
-      "thumbnail": "./games/DuckThrow/cover.jpg"
+      "path": "games/DuckThrow/",
+      "url": "games/DuckThrow/",
+      "cover": "games/DuckThrow/cover.jpg",
+      "updatedAt": 1798027238537
     },
     {
       "name": "Himmelsaufstieg",
-      "title": "Himmelsaufstieg",
-      "url": "./games/Himmelsaufstieg/index.html",
-      "path": "./games/Himmelsaufstieg/index.html",
-      "cover": "./games/Himmelsaufstieg/cover.jpg",
-      "thumbnail": "./games/Himmelsaufstieg/cover.jpg"
+      "path": "games/Himmelsaufstieg/",
+      "url": "games/Himmelsaufstieg/",
+      "cover": "games/Himmelsaufstieg/cover.jpg",
+      "updatedAt": 1798027238539
     },
     {
       "name": "minigames",
-      "title": "minigames",
-      "url": "./games/minigames/index.html",
-      "path": "./games/minigames/index.html",
-      "cover": "./games/minigames/cover.jpg",
-      "thumbnail": "./games/minigames/cover.jpg"
+      "path": "games/minigames/",
+      "url": "games/minigames/",
+      "cover": "games/minigames/cover.jpg",
+      "updatedAt": 1798027238548
     },
     {
       "name": "Nicht Verschütten",
-      "title": "Nicht Verschütten",
-      "url": "./games/Nicht%20Versch%C3%BCtten/index.html",
-      "path": "./games/Nicht%20Versch%C3%BCtten/index.html",
-      "cover": "./games/Nicht%20Versch%C3%BCtten/cover.jpg",
-      "thumbnail": "./games/Nicht%20Versch%C3%BCtten/cover.jpg"
+      "path": "games/Nicht%20Versch%C3%BCtten/",
+      "url": "games/Nicht%20Versch%C3%BCtten/",
+      "cover": "games/Nicht%20Versch%C3%BCtten/cover.jpg",
+      "updatedAt": 1798027238543
     },
     {
       "name": "Press the Button",
-      "title": "Press the Button",
-      "url": "./games/Press%20the%20Button/index.html",
-      "path": "./games/Press%20the%20Button/index.html",
-      "cover": "./games/Press%20the%20Button/cover.jpg",
-      "thumbnail": "./games/Press%20the%20Button/cover.jpg"
+      "path": "games/Press%20the%20Button/",
+      "url": "games/Press%20the%20Button/",
+      "cover": "games/Press%20the%20Button/cover.jpg",
+      "updatedAt": 1798027238546
     },
     {
       "name": "SkyRaceMulti",
-      "title": "SkyRaceMulti",
-      "url": "./games/SkyRaceMulti/index.html",
-      "path": "./games/SkyRaceMulti/index.html",
-      "cover": "./games/SkyRaceMulti/cover.jpg",
-      "thumbnail": "./games/SkyRaceMulti/cover.jpg"
+      "path": "games/SkyRaceMulti/",
+      "url": "games/SkyRaceMulti/",
+      "cover": "games/SkyRaceMulti/cover.jpg",
+      "updatedAt": 1798027238546
     }
   ]
 }
