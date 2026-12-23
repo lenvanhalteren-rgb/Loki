@@ -44,7 +44,9 @@
       "name": "Nicht Verschütten",
       "title": "Nicht Verschütten",
       "url": "./games/Nicht%20Versch%C3%BCtten/index.html",
-      "path": "./games/Nicht%20Versch%C3%BCtten/index.html"
+      "path": "./games/Nicht%20Versch%C3%BCtten/index.html",
+      "cover": "./games/Nicht%20Versch%C3%BCtten/cover.jpg",
+      "thumbnail": "./games/Nicht%20Versch%C3%BCtten/cover.jpg"
     },
     {
       "name": "Press the Button",
