@@ -4,6 +4,7 @@ const searchEl = document.getElementById('search');
 const countEl = document.getElementById('game-count');
 
 let allGames = [];
+let coverVersion = Date.now();
 
 function formatTitle(rawName = '') {
   return rawName
@@ -17,6 +18,12 @@ function createFallback(title) {
   fallback.className = 'cover-fallback';
   fallback.textContent = (title[0] || '?').toUpperCase();
   return fallback;
+}
+
+function withCacheBust(url, version) {
+  if (!url) return null;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}v=${encodeURIComponent(version)}`;
 }
 
 function resolveCover(game) {
@@ -54,9 +61,10 @@ function renderGames(list) {
     card.href = url;
 
     if (thumbSrc) {
+      const version = game.updatedAt || game.version || coverVersion;
       const img = document.createElement('img');
       img.className = 'game-thumb';
-      img.src = thumbSrc;
+      img.src = withCacheBust(thumbSrc, version);
       img.alt = title;
       img.loading = 'lazy';
       img.onerror = () => img.replaceWith(createFallback(title));
@@ -82,6 +90,7 @@ async function init() {
     }
 
     const data = await res.json();
+    coverVersion = data.updatedAt || Date.now();
     allGames = Array.isArray(data) ? data : (data.games || []);
     renderGames(allGames);
   } catch (err) {
