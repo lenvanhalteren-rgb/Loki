@@ -1,59 +1,61 @@
 {
-  "updatedAt": 1798029152114,
+  "updatedAt": 1798105322869,
   "games": [
     {
       "name": "Achtung bombe",
       "path": "games/Achtung%20bombe/",
       "url": "games/Achtung%20bombe/",
       "cover": "games/Achtung%20bombe/cover.jpg",
-      "updatedAt": 1798029151910
+      "updatedAt": 1798105322553
     },
     {
       "name": "Canvas",
       "path": "games/Canvas/",
       "url": "games/Canvas/",
       "cover": "games/Canvas/cover.jpg",
-      "updatedAt": 1798029151910
+      "updatedAt": 1798105322554
     },
     {
       "name": "DuckThrow",
       "path": "games/DuckThrow/",
-      "url": "games/DuckThrow/"
+      "url": "games/DuckThrow/",
+      "cover": "games/DuckThrow/IMG_2135.jpeg",
+      "updatedAt": 1798105322556
     },
     {
       "name": "Himmelsaufstieg",
       "path": "games/Himmelsaufstieg/",
       "url": "games/Himmelsaufstieg/",
       "cover": "games/Himmelsaufstieg/cover.jpg",
-      "updatedAt": 1798029151913
+      "updatedAt": 1798105322559
     },
     {
       "name": "minigames",
       "path": "games/minigames/",
       "url": "games/minigames/",
       "cover": "games/minigames/IMG_2136.jpeg",
-      "updatedAt": 1798029151926
+      "updatedAt": 1798105322573
     },
     {
       "name": "Nicht Verschütten",
       "path": "games/Nicht%20Versch%C3%BCtten/",
       "url": "games/Nicht%20Versch%C3%BCtten/",
       "cover": "games/Nicht%20Versch%C3%BCtten/IMG_2133.jpeg",
-      "updatedAt": 1798029151917
+      "updatedAt": 1798105322563
     },
     {
       "name": "Press the Button",
       "path": "games/Press%20the%20Button/",
       "url": "games/Press%20the%20Button/",
       "cover": "games/Press%20the%20Button/cover.jpg",
-      "updatedAt": 1798029151920
+      "updatedAt": 1798105322567
     },
     {
       "name": "SkyRaceMulti",
       "path": "games/SkyRaceMulti/",
       "url": "games/SkyRaceMulti/",
       "cover": "games/SkyRaceMulti/IMG_2132.jpeg",
-      "updatedAt": 1798029151922
+      "updatedAt": 1798105322570
     }
   ]
 }
