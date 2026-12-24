@@ -1,66 +1,68 @@
 {
-  "updatedAt": 1798110716266,
+  "updatedAt": 1798110739116,
   "games": [
     {
       "name": "Achtung bombe",
       "path": "games/Achtung%20bombe/",
       "url": "games/Achtung%20bombe/",
       "cover": "games/Achtung%20bombe/cover.jpg",
-      "updatedAt": 1798110714344
+      "updatedAt": 1798110736331
     },
     {
       "name": "Canvas",
       "path": "games/Canvas/",
       "url": "games/Canvas/",
       "cover": "games/Canvas/cover.jpg",
-      "updatedAt": 1798110714344
+      "updatedAt": 1798110736332
     },
     {
       "name": "DuckThrow",
       "path": "games/DuckThrow/",
       "url": "games/DuckThrow/",
       "cover": "games/DuckThrow/IMG_2135.jpeg",
-      "updatedAt": 1798110714347
+      "updatedAt": 1798110736334
     },
     {
       "name": "Himmelsaufstieg",
       "path": "games/Himmelsaufstieg/",
       "url": "games/Himmelsaufstieg/",
       "cover": "games/Himmelsaufstieg/cover.jpg",
-      "updatedAt": 1798110714349
+      "updatedAt": 1798110736337
     },
     {
       "name": "minigames",
       "path": "games/minigames/",
       "url": "games/minigames/",
       "cover": "games/minigames/IMG_2136.jpeg",
-      "updatedAt": 1798110714363
+      "updatedAt": 1798110736352
     },
     {
       "name": "Minigolf 1v1",
       "path": "games/Minigolf%201v1/",
-      "url": "games/Minigolf%201v1/"
+      "url": "games/Minigolf%201v1/",
+      "cover": "games/Minigolf%201v1/IMG_3537.jpeg",
+      "updatedAt": 1798110736338
     },
     {
       "name": "Nicht Verschütten",
       "path": "games/Nicht%20Versch%C3%BCtten/",
       "url": "games/Nicht%20Versch%C3%BCtten/",
       "cover": "games/Nicht%20Versch%C3%BCtten/IMG_2133.jpeg",
-      "updatedAt": 1798110714354
+      "updatedAt": 1798110736342
     },
     {
       "name": "Press the Button",
       "path": "games/Press%20the%20Button/",
       "url": "games/Press%20the%20Button/",
       "cover": "games/Press%20the%20Button/cover.jpg",
-      "updatedAt": 1798110714358
+      "updatedAt": 1798110736346
     },
     {
       "name": "SkyRaceMulti",
       "path": "games/SkyRaceMulti/",
       "url": "games/SkyRaceMulti/",
       "cover": "games/SkyRaceMulti/IMG_2132.jpeg",
-      "updatedAt": 1798110714360
+      "updatedAt": 1798110736349
     }
   ]
 }
